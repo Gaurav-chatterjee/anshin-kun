@@ -1,0 +1,34 @@
+# Model weights — large files, download via download_model.py
+models/
+
+# SQLite database — contains user health data and family contacts
+*.db
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Environment / secrets — set LINE_CHANNEL_ACCESS_TOKEN and LINE_GROUP_ID here
+.env
+.env.*
+
+# macOS
+.DS_Store
+
+# HuggingFace cache
+.cache/
+
+# Server logs and test artefacts
+server_out.txt
+server_err.txt
+*.wav
+*.ip
+
+# IDE
+.vscode/
+.idea/

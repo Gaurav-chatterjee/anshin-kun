@@ -1,0 +1,2848 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>安心くん — Anshin-kun</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 18px;
+      background: #e0f2f1;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 390px;
+      min-height: 100vh;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 40px rgba(0,0,0,0.12);
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: #e0f2f1;
+      flex-shrink: 0;
+    }
+
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #00897b; }
+    .status-text { font-size: 13px; color: #00695c; font-weight: 600; }
+
+    .screen {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      padding: 24px 16px 88px;
+      overflow-y: auto;
+    }
+
+    .screen.active { display: flex; }
+
+    /* ── Bottom nav ── */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 390px;
+      background: #fff;
+      border-top: 1px solid #e0e0e0;
+      display: flex;
+      z-index: 200;
+    }
+
+    .nav-btn {
+      flex: 1;
+      padding: 10px 4px 8px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      font-size: 11px;
+      color: #999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      transition: color 0.15s;
+    }
+
+    .nav-btn.active { color: #00897b; }
+    .nav-btn svg { width: 24px; height: 24px; }
+
+    /* ── Avatar ── */
+    .avatar {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: #00897b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 54px;
+      color: #fff;
+      margin: 0 auto 20px;
+      font-family: serif;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .avatar.sm { width: 80px; height: 80px; font-size: 36px; margin-bottom: 16px; }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0,137,123,0.4); }
+      50%       { transform: scale(1.06); box-shadow: 0 0 0 20px rgba(0,137,123,0); }
+    }
+
+    .pulse { animation: pulse 1.4s ease-in-out infinite; }
+
+    /* ── Typography ── */
+    .greeting   { text-align: center; font-size: 24px; font-weight: 700; color: #222; }
+    .subheading { text-align: center; font-size: 15px; color: #666; margin-top: 4px; margin-bottom: 28px; }
+    .screen-title { font-size: 22px; font-weight: 700; color: #222; margin-bottom: 20px; }
+
+    /* ── Buttons ── */
+    .btn-primary {
+      width: 100%;
+      padding: 20px;
+      background: #00897b;
+      color: #fff;
+      border: none;
+      border-radius: 16px;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      transition: background 0.15s;
+    }
+
+    .btn-primary:active { background: #00695c; }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 14px;
+      background: #f5f5f5;
+      color: #555;
+      border: none;
+      border-radius: 12px;
+      font-size: 17px;
+      cursor: pointer;
+      min-height: 56px;
+      transition: background 0.15s;
+    }
+
+    .btn-secondary:active { background: #e0e0e0; }
+
+    .btn-danger {
+      width: 100%;
+      padding: 20px;
+      background: #c62828;
+      color: #fff;
+      border: none;
+      border-radius: 16px;
+      font-size: 22px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 64px;
+      margin-bottom: 12px;
+    }
+
+    @keyframes emergpulse {
+      0%, 100% { background: #c62828; }
+      50%       { background: #e53935; }
+    }
+
+    .btn-danger { animation: emergpulse 1s ease-in-out infinite; }
+
+    /* ── SOS hexagon ── */
+    .sos-hex-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 20px;
+      gap: 10px;
+    }
+
+    .sos-hex {
+      width: 130px;
+      height: 130px;
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      background: #ffb6c1;
+      border: none;
+      cursor: pointer;
+      font-size: 44px;
+      line-height: 130px;
+      text-align: center;
+      display: block;
+      user-select: none;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @keyframes sos-charge {
+      from { background: #ffb6c1; }
+      to   { background: #e53935; }
+    }
+
+    .sos-hex.pressing { animation: sos-charge 2s linear forwards; }
+    .sos-hex.sent     { background: #4caf50; animation: none; }
+
+    .sos-status-text {
+      font-size: 14px;
+      font-weight: 700;
+      color: #00897b;
+      min-height: 20px;
+      text-align: center;
+    }
+
+    .sos-hint {
+      font-size: 13px;
+      color: #aaa;
+      text-align: center;
+      max-width: 210px;
+      line-height: 1.5;
+    }
+
+    .btn-add {
+      width: 100%;
+      padding: 16px;
+      background: #e0f2f1;
+      color: #00695c;
+      border: none;
+      border-radius: 12px;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 56px;
+      margin-top: 8px;
+    }
+
+    .btn-cancel {
+      width: 100%;
+      padding: 14px;
+      background: #ffebee;
+      color: #c62828;
+      border: none;
+      border-radius: 12px;
+      font-size: 17px;
+      cursor: pointer;
+      min-height: 56px;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 16px;
+      background: #00897b;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 56px;
+    }
+
+    /* ── Severity ── */
+    .badge {
+      display: inline-block;
+      padding: 6px 18px;
+      border-radius: 20px;
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    .badge-LOW    { background: #e8f5e9; color: #2e7d32; }
+    .badge-MEDIUM { background: #fff3e0; color: #e65100; }
+    .badge-HIGH   { background: #ffebee; color: #c62828; }
+
+    /* ── Result screen ── */
+    .result-reply {
+      font-size: 22px;
+      line-height: 1.6;
+      color: #111;
+      padding: 16px;
+      background: #f9f9f9;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    .result-action {
+      font-size: 16px;
+      color: #444;
+      padding: 12px 14px;
+      border-left: 4px solid #00897b;
+      background: #f5fffe;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 16px;
+    }
+
+    .result-followup {
+      font-size: 17px;
+      color: #333;
+      margin-bottom: 16px;
+      font-style: italic;
+    }
+
+    .alert-notice {
+      padding: 10px 14px;
+      background: #fff8e1;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #f57f17;
+      margin-bottom: 16px;
+    }
+
+    /* ── Listening ── */
+    .transcript-box {
+      min-height: 90px;
+      padding: 16px;
+      background: #f5f5f5;
+      border-radius: 12px;
+      font-size: 18px;
+      color: #333;
+      margin: 20px 0;
+      line-height: 1.6;
+    }
+
+    /* ── Routine ── */
+    .progress-dots {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .dot { width: 12px; height: 12px; border-radius: 50%; background: #ccc; }
+    .dot.done    { background: #00897b; }
+    .dot.current { background: #00897b; outline: 3px solid rgba(0,137,123,0.3); }
+
+    .routine-q {
+      font-size: 22px;
+      line-height: 1.6;
+      color: #111;
+      text-align: center;
+      margin: 16px 0 24px;
+    }
+
+    /* ── Cards ── */
+    .card {
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid #eee;
+      margin-bottom: 12px;
+    }
+
+    .card-title  { font-size: 18px; font-weight: 600; color: #222; }
+    .card-detail { font-size: 14px; color: #666; margin-top: 4px; }
+    .card-time   { font-size: 13px; color: #aaa; }
+
+    .pending-badge {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 12px;
+      background: #fff3e0;
+      color: #e65100;
+      border-radius: 20px;
+      font-size: 13px;
+    }
+
+    /* ── Latency panel ── */
+    .latency-panel {
+      margin-top: 28px;
+      padding: 12px 16px;
+      background: #f5f5f5;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .latency-dot  { width: 10px; height: 10px; border-radius: 50%; background: #00897b; }
+    .latency-text { font-size: 14px; color: #555; }
+
+    /* ── Wake hint ── */
+    .wake-hint {
+      text-align: center;
+      font-size: 14px;
+      color: #aaa;
+      margin-top: 16px;
+      line-height: 1.6;
+    }
+
+    /* ── Form ── */
+    .form-group { margin-bottom: 16px; }
+    .form-label { font-size: 14px; color: #666; margin-bottom: 6px; display: block; }
+    .form-input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 17px;
+      outline: none;
+    }
+    .form-input:focus { border-color: #00897b; }
+
+    .empty-msg { font-size: 15px; color: #bbb; text-align: center; padding: 20px 0; }
+
+    /* ── Mic level bars ── */
+    .mic-bars {
+      display: none;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 5px;
+      height: 44px;
+      margin: 8px 0;
+    }
+    .mic-bar {
+      width: 7px;
+      background: #00897b;
+      border-radius: 4px;
+      height: 4px;
+      min-height: 4px;
+      transition: height 0.08s ease;
+    }
+
+    /* ── Language toggle ── */
+    .lang-toggle {
+      margin-left: auto;
+      display: flex;
+      background: #b2dfdb;
+      border-radius: 20px;
+      padding: 2px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .lang-btn {
+      padding: 4px 12px;
+      border: none;
+      border-radius: 18px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: #00695c;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .lang-btn.lang-active { background: #00897b; color: #fff; }
+
+    /* ── Setup / Onboarding ── */
+    .setup-header { text-align:center; margin-bottom:6px; }
+    .setup-title  { font-size:26px; font-weight:700; color:#222; }
+    .setup-sub    { font-size:15px; color:#666; margin-top:4px; margin-bottom:24px; text-align:center; }
+    textarea.form-input { resize: vertical; }
+
+    /* ── Tap answer buttons (Q1-Q4) ── */
+    .tap-btn {
+      width: 100%;
+      padding: 20px 16px;
+      background: #e0f2f1;
+      color: #004d40;
+      border: 2px solid #b2dfdb;
+      border-radius: 16px;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 64px;
+      text-align: center;
+      transition: background 0.1s, border-color 0.1s;
+      margin-bottom: 10px;
+      display: block;
+    }
+    .tap-btn:active { background: #00897b; color: #fff; border-color: #00897b; }
+
+    .btn-log {
+      width: 100%;
+      padding: 20px;
+      background: #d7ccc8;
+      color: #4e342e;
+      border: none;
+      border-radius: 16px;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      transition: background 0.15s;
+      margin-bottom: 8px;
+    }
+    .btn-log:active { background: #bcaaa4; }
+
+    .btn-night {
+      width: 100%;
+      padding: 20px;
+      background: #00695c;
+      color: #fff;
+      border: none;
+      border-radius: 16px;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      transition: background 0.15s;
+    }
+    .btn-night:active { background: #004d40; }
+
+    .ptt-btn {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: #00897b;
+      color: #fff;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 16px auto;
+      box-shadow: 0 4px 24px rgba(0,137,123,0.35);
+      transition: background 0.1s, transform 0.1s, box-shadow 0.1s;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    .ptt-btn.ptt-active {
+      background: #c62828;
+      transform: scale(1.1);
+      box-shadow: 0 0 0 14px rgba(198,40,40,0.15), 0 4px 24px rgba(198,40,40,0.3);
+    }
+    .ptt-btn.ptt-audio {
+      animation: ptt-pulse 1s ease-in-out infinite;
+    }
+    @keyframes ptt-pulse {
+      0%   { box-shadow: 0 0 0 0   rgba(198,40,40,0.5), 0 4px 24px rgba(198,40,40,0.3); }
+      60%  { box-shadow: 0 0 0 22px rgba(198,40,40,0),  0 4px 24px rgba(198,40,40,0.3); }
+      100% { box-shadow: 0 0 0 0   rgba(198,40,40,0),   0 4px 24px rgba(198,40,40,0.3); }
+    }
+    .ptt-hint {
+      text-align: center;
+      font-size: 13px;
+      color: #aaa;
+      margin-top: -8px;
+      margin-bottom: 8px;
+    }
+    .quick-answers {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin: 8px 0 16px;
+    }
+    .quick-btn {
+      padding: 12px 20px;
+      background: #e0f2f1;
+      color: #00695c;
+      border: 2px solid #b2dfdb;
+      border-radius: 24px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 48px;
+      transition: background 0.1s;
+    }
+    .quick-btn:active { background: #00897b; color: #fff; border-color: #00897b; }
+    .checkin-answer {
+      min-height: 52px;
+      padding: 12px 16px;
+      background: #f5f5f5;
+      border-radius: 10px;
+      font-size: 17px;
+      color: #555;
+      text-align: center;
+      margin: 8px 0 4px;
+      font-style: italic;
+    }
+    .checkin-steps-label {
+      text-align: center;
+      font-size: 13px;
+      color: #aaa;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <div class="status-bar">
+    <div class="status-dot"></div>
+    <div class="status-text">オフライン稼働中</div>
+    <div class="lang-toggle">
+      <button id="lang-jp" class="lang-btn lang-active" onclick="setLanguage('ja')">JP</button>
+      <button id="lang-en" class="lang-btn" onclick="setLanguage('en')">EN</button>
+    </div>
+  </div>
+
+  <!-- ══════════ SETUP / ONBOARDING ══════════ -->
+  <div class="screen" id="screen-setup">
+    <div class="avatar" style="margin-top:8px">安</div>
+    <div class="setup-title" id="setup-title-text">はじめまして</div>
+    <div class="setup-sub" id="setup-sub-text">Anshin-kun へようこそ</div>
+
+    <div class="form-group">
+      <label class="form-label" id="setup-name-label" style="font-size:16px">🙂 お名前</label>
+      <input class="form-input" id="setup-name" placeholder="例: 田中 花子" style="font-size:22px; padding:16px;">
+    </div>
+    <div class="form-group">
+      <label class="form-label" id="setup-age-label" style="font-size:16px">🎂 年齢</label>
+      <input class="form-input" id="setup-age" type="number" placeholder="例: 72" min="50" max="120" style="font-size:22px; padding:16px;">
+    </div>
+    <div class="form-group">
+      <label class="form-label" id="setup-conditions-label" style="font-size:16px">💊 持病・お薬メモ（任意）</label>
+      <textarea class="form-input" id="setup-conditions" placeholder="例: 高血圧、糖尿病" rows="2" style="font-size:16px;"></textarea>
+    </div>
+    <div style="display:flex; gap:12px;">
+      <div class="form-group" style="flex:1">
+        <label class="form-label" id="setup-morning-label" style="font-size:16px">☀️ 朝のお知らせ</label>
+        <input class="form-input" id="setup-morning" type="time" value="08:00" style="font-size:22px; padding:14px;">
+      </div>
+      <div class="form-group" style="flex:1">
+        <label class="form-label" id="setup-evening-label" style="font-size:16px">🌙 夜のお知らせ</label>
+        <input class="form-input" id="setup-evening" type="time" value="20:00" style="font-size:22px; padding:14px;">
+      </div>
+    </div>
+    <button id="setup-save-btn" class="btn-primary" style="margin-top:8px; font-size:22px; padding:22px;" onclick="saveSetup()">
+      保存してはじめる →
+    </button>
+    <button id="setup-back-btn" class="btn-secondary" style="margin-top:10px; display:none;" onclick="showScreen('home')">
+      ← 戻る
+    </button>
+
+    <div style="margin-top:28px; border-top:1px solid #e0e0e0; padding-top:20px;">
+      <button id="btn-weekly-report" class="btn-add" style="font-size:17px; font-weight:600;" onclick="sendWeeklyReport()">
+        📊 週次レポートをLINEで送る
+      </button>
+      <div id="weekly-report-status" style="margin-top:10px; text-align:center; font-size:15px; min-height:22px;"></div>
+    </div>
+  </div>
+
+  <!-- ══════════ HOME ══════════ -->
+  <div class="screen" id="screen-home">
+    <div class="avatar" id="home-avatar">安</div>
+    <div class="greeting" id="home-greeting">こんにちは</div>
+    <div class="subheading" id="home-time"></div>
+
+    <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:12px;">
+      <button class="btn-primary" onclick="startCheckin('morning')">
+        <span id="btn-morning-text">🌅 朝のチェックイン</span>
+      </button>
+      <button class="btn-night" onclick="startCheckin('night')">
+        <span id="btn-night-text">🌙 夜のチェックイン</span>
+      </button>
+    </div>
+
+    <button class="btn-log" onclick="startListening()">
+      <span id="btn-help-text">📋 ログを記録する</span>
+    </button>
+
+    <div class="sos-hex-container">
+      <button class="sos-hex" id="btn-sos"
+              onmousedown="startSOS(event)" onmouseup="cancelSOS(event)" onmouseleave="cancelSOS(event)"
+              ontouchstart="startSOS(event)" ontouchend="cancelSOS(event)" ontouchcancel="cancelSOS(event)">
+        🆘
+      </button>
+      <div class="sos-status-text" id="sos-status"></div>
+      <div class="sos-hint" id="sos-hint-text">Press &amp; hold for 2 seconds to send a message to your loved ones</div>
+    </div>
+
+    <div class="latency-panel">
+      <div class="latency-dot"></div>
+      <div class="latency-text" id="latency-display">On-device: —</div>
+    </div>
+  </div>
+
+  <!-- ══════════ LISTENING ══════════ -->
+  <div class="screen" id="screen-listening">
+    <div class="avatar pulse" id="listen-avatar">安</div>
+    <div class="greeting" id="listen-heading">聞いています…</div>
+    <div class="subheading" id="listen-sub">Listening…</div>
+    <div class="transcript-box" id="live-transcript">話しかけてください</div>
+    <div class="mic-bars" id="mic-bars">
+      <div class="mic-bar"></div><div class="mic-bar"></div><div class="mic-bar"></div>
+      <div class="mic-bar"></div><div class="mic-bar"></div><div class="mic-bar"></div>
+      <div class="mic-bar"></div>
+    </div>
+    <button id="btn-stop-send" class="btn-primary" style="display:none;margin-bottom:12px" onclick="stopAndSend()">
+      ⏹ 送信
+    </button>
+    <div id="or-type-label" style="margin: 12px 0 8px; text-align:center; font-size:14px; color:#aaa;">— または下に入力 —</div>
+    <div style="display:flex; gap:8px; margin-bottom:16px;">
+      <input id="text-input" class="form-input" placeholder="ここに入力してください"
+             style="flex:1; font-size:16px;"
+             onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();submitText();}">
+      <button id="btn-submit-text" class="btn-submit" style="width:auto; padding:12px 18px; border-radius:8px;" onclick="submitText()">送信</button>
+    </div>
+    <button id="btn-cancel-listen" class="btn-cancel" onclick="cancelListening()">キャンセル</button>
+  </div>
+
+  <!-- ══════════ TRIAGE RESULT ══════════ -->
+  <div class="screen" id="screen-result">
+    <div class="screen-title" id="result-title">結果</div>
+    <div id="result-badge"></div>
+    <div class="result-reply" id="result-reply"></div>
+    <div class="result-action" id="result-action"></div>
+    <div class="result-followup" id="result-followup"></div>
+    <div id="result-alert"></div>
+    <button id="btn-speak-again" class="btn-primary" style="display:none;margin-bottom:8px;" onclick="startListening()">
+      🎤 <span id="btn-speak-again-text">Speak Again</span>
+    </button>
+    <button class="btn-danger" id="emergency-btn" style="display:none" onclick="window.location.href='tel:119'">
+      📞 <span id="emergency-btn-text">119に電話</span>
+    </button>
+    <button id="btn-back-home" class="btn-secondary" onclick="endSession()">戻る</button>
+  </div>
+
+  <!-- ══════════ CHECK-IN ══════════ -->
+  <div class="screen" id="screen-routine">
+    <div class="screen-title" id="routine-title">朝のチェックイン</div>
+    <div class="checkin-steps-label" id="checkin-steps-label">1 / 5</div>
+    <div class="progress-dots" id="routine-dots"></div>
+    <div class="avatar sm">安</div>
+    <div class="routine-q" id="routine-q"></div>
+
+    <!-- Q1–Q4: large tap buttons -->
+    <div id="tap-answers" style="margin-bottom:8px;"></div>
+
+    <!-- Q5: push-to-talk (last question only) -->
+    <div id="ptt-container" style="display:none;">
+      <!-- live transcript display -->
+      <div class="checkin-answer" id="checkin-transcript">答えをどうぞ</div>
+
+      <!-- PTT button -->
+      <div style="text-align:center">
+        <button id="ptt-btn" class="ptt-btn">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="38" height="38">
+            <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/>
+          </svg>
+          <span id="ptt-label">押して話す</span>
+        </button>
+        <div id="ptt-hint-text" class="ptt-hint">押しながら話してください</div>
+      </div>
+
+      <!-- text fallback -->
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <input id="ptt-text-input" class="form-input" placeholder="または、ここに入力してください"
+               style="flex:1; font-size:16px;"
+               onkeydown="if(event.key==='Enter'){event.preventDefault();_submitPTTText();}">
+        <button class="btn-submit" style="width:auto;padding:12px 16px;border-radius:8px;flex-shrink:0;"
+                onclick="_submitPTTText()">→</button>
+      </div>
+    </div>
+
+    <button id="btn-routine-exit" class="btn-cancel" style="margin-top:12px" onclick="exitCheckin()">終了</button>
+  </div>
+
+  <!-- ══════════ HISTORY ══════════ -->
+  <div class="screen" id="screen-history">
+    <div class="screen-title" id="history-title">履歴</div>
+    <div id="history-list"><p class="empty-msg" id="history-loading">読み込み中…</p></div>
+  </div>
+
+  <!-- ══════════ SCHEDULE ══════════ -->
+  <div class="screen" id="screen-schedule">
+    <div class="screen-title" id="schedule-title">お薬</div>
+    <div id="medicine-list"><p class="empty-msg">読み込み中…</p></div>
+    <button id="btn-add-med" class="btn-add" onclick="resetMedForm(); toggleForm('add-med-form')">+ お薬を追加</button>
+    <div id="add-med-form" style="display:none;margin-top:20px">
+      <div class="form-group">
+        <label class="form-label" id="med-name-label">薬の名前 (EN)</label>
+        <input class="form-input" id="med-name" placeholder="e.g. Blood pressure medicine">
+      </div>
+      <div class="form-group">
+        <label class="form-label" id="med-name-jp-label">薬の名前 (JP)</label>
+        <input class="form-input" id="med-name-jp" placeholder="例: 血圧の薬">
+      </div>
+      <div class="form-group">
+        <label class="form-label" id="med-dose-label">用量</label>
+        <input class="form-input" id="med-dose" placeholder="例: 1錠">
+      </div>
+      <div class="form-group">
+        <label class="form-label" id="med-times-label">服用時刻（カンマ区切り）</label>
+        <input class="form-input" id="med-times" placeholder="例: 08:00, 21:00">
+      </div>
+      <button id="btn-save-med" class="btn-submit" onclick="saveMedicine()">保存</button>
+    </div>
+  </div>
+
+  <!-- ══════════ FAMILY ══════════ -->
+  <div class="screen" id="screen-family">
+    <div class="screen-title" id="family-title">家族</div>
+    <div id="family-list"><p class="empty-msg">読み込み中…</p></div>
+    <button id="btn-add-contact" class="btn-add" onclick="toggleForm('add-contact-form')">+ 連絡先を追加</button>
+    <div id="add-contact-form" style="display:none;margin-top:20px">
+      <div class="form-group">
+        <label class="form-label" id="contact-name-label">名前</label>
+        <input class="form-input" id="contact-name" placeholder="例: 田中さくら">
+      </div>
+      <div class="form-group">
+        <label class="form-label" id="contact-phone-label">電話番号</label>
+        <input class="form-input" id="contact-phone" placeholder="例: 090-1234-5678">
+      </div>
+      <div class="form-group">
+        <label class="form-label" id="contact-rel-label">続柄</label>
+        <input class="form-input" id="contact-rel" placeholder="例: 娘">
+      </div>
+      <button id="btn-save-contact" class="btn-submit" onclick="saveContact()">保存</button>
+    </div>
+  </div>
+
+  <!-- ══════════ CHECKIN REMINDER BANNER ══════════ -->
+  <div id="checkin-reminder" style="
+      display:none; position:fixed; top:0; left:0; width:100%;
+      background:#00897b; color:#fff; z-index:700;
+      padding:14px 16px; box-shadow:0 4px 16px rgba(0,0,0,0.25);">
+    <div id="checkin-reminder-msg" style="font-size:17px; font-weight:600; margin-bottom:10px;"></div>
+    <div style="display:flex; gap:10px;">
+      <button id="checkin-reminder-start" onclick="_startCheckinFromReminder()"
+              style="flex:1; padding:11px; background:#fff; color:#00695c;
+                     border:none; border-radius:10px; font-size:16px; font-weight:700; cursor:pointer;"></button>
+      <button onclick="document.getElementById('checkin-reminder').style.display='none'"
+              style="padding:11px 16px; background:rgba(255,255,255,0.2); color:#fff;
+                     border:none; border-radius:10px; font-size:15px; cursor:pointer;">✕</button>
+    </div>
+  </div>
+
+  <!-- ══════════ MEDICINE ALERT OVERLAY ══════════ -->
+  <div id="med-alert-overlay" style="
+      display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+      background:rgba(0,0,0,0.55); z-index:800;
+      align-items:center; justify-content:center;">
+    <div style="background:#fff; border-radius:24px; padding:32px 24px;
+                max-width:320px; width:90%; text-align:center;
+                box-shadow:0 12px 40px rgba(0,0,0,0.28);">
+      <div style="font-size:56px; margin-bottom:6px;">💊</div>
+      <div id="med-alert-title" style="font-size:21px; font-weight:700; color:#333; margin-bottom:16px;"></div>
+      <div id="med-alert-list" style="margin-bottom:24px; text-align:left;"></div>
+      <button id="med-alert-dismiss" onclick="dismissMedAlert()"
+              style="width:100%; padding:16px; background:#00897b; color:#fff;
+                     border:none; border-radius:14px; font-size:18px; font-weight:700; cursor:pointer;"></button>
+    </div>
+  </div>
+
+  <!-- ══════════ FIRST AID OVERLAY ══════════ -->
+  <div id="first-aid-overlay" style="
+      display:none; position:fixed; bottom:88px; left:50%; transform:translateX(-50%);
+      width:calc(100% - 32px); max-width:358px;
+      background:#fff8e1; border:2px solid #f9a825;
+      border-radius:16px; padding:18px; z-index:300;
+      box-shadow:0 6px 28px rgba(0,0,0,0.18);">
+    <div style="font-size:17px; font-weight:700; color:#e65100; margin-bottom:10px;">⚕️ First Aid</div>
+    <div id="first-aid-text" style="font-size:17px; color:#333; line-height:1.6; margin-bottom:10px;"></div>
+    <div id="first-aid-alert-notice" style="font-size:14px; color:#e65100; margin-bottom:14px;"></div>
+    <button onclick="document.getElementById('first-aid-overlay').style.display='none'"
+            style="width:100%; padding:12px; background:#f9a825; border:none; border-radius:10px;
+                   font-size:16px; font-weight:700; cursor:pointer; color:#fff;">OK</button>
+  </div>
+
+  <!-- ══════════ BOTTOM NAV ══════════ -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-home" onclick="showScreen('home')">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      <span id="nav-home-text">ホーム</span>
+    </button>
+    <button class="nav-btn" id="nav-history" onclick="goHistory()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
+      <span id="nav-history-text">履歴</span>
+    </button>
+    <button class="nav-btn" id="nav-schedule" onclick="goSchedule()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>
+      <span id="nav-schedule-text">お薬</span>
+    </button>
+    <button class="nav-btn" id="nav-family" onclick="goFamily()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+      <span id="nav-family-text">家族</span>
+    </button>
+    <button class="nav-btn" id="nav-profile" onclick="openSettings()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+      <span id="nav-profile-text">Profile</span>
+    </button>
+  </nav>
+
+</div><!-- #app -->
+
+<script>
+  const API = 'http://localhost:8000';
+  let selectedLanguage = 'ja';
+  let audioStatus = { en: false, ja: false };
+  let userProfile = {};
+
+  function escapeHtml(str) {
+    return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function isAudioReady() { return !!audioStatus[selectedLanguage]; }
+
+  /* ── i18n ── */
+  const UI = {
+    en: {
+      // status
+      status_offline: 'Running offline',
+      // home
+      btn_morning: '🌅 Morning Check-in',
+      btn_night: '🌙 Evening Check-in',
+      btn_help: '📋 I need to log',
+      // listening
+      listen_heading: 'Listening…',
+      listen_sub: 'Speak clearly into your mic',
+      transcript_placeholder: 'Please speak…',
+      speak_now: '🎤 Speak now…',
+      btn_stop_send: '⏹ Stop & Send',
+      or_type: '— or type below —',
+      text_placeholder: 'Type your message here…',
+      btn_submit: 'Send',
+      btn_cancel: 'Cancel',
+      mic_blocked: 'Mic blocked. Please use http://localhost:8000/ui/',
+      mic_retry: 'Please try again',
+      processing: 'Processing…',
+      error_fallback: 'Error — trying browser fallback',
+      mic_unsupported: 'Mic not supported in this browser',
+      // result
+      result_title: 'Result',
+      emergency_btn: '📞 Call 119',
+      btn_back: '← Back',
+      btn_speak_again: '🎤 Speak Again',
+      // check-in
+      routine_morning: 'Morning Check-in',
+      routine_night: 'Evening Check-in',
+      ptt_hold: '🎤 Hold to Speak',
+      ptt_listening: '🔴 Listening…',
+      ptt_processing: '⏳ Processing…',
+      ptt_hint: 'Hold the button while speaking',
+      ptt_placeholder: 'Your answer will appear here…',
+      ptt_retry: 'Nothing heard — try again or type below',
+      ptt_error_permission: 'Mic permission denied — please type below',
+      ptt_error_generic: 'Mic error — please type your answer below',
+      ptt_no_support: 'Voice not supported — please type below',
+      ptt_text_ph: 'Or type your answer here',
+      btn_routine_exit: 'Exit',
+      routine_complete: '✓ Check-in complete!',
+      routine_end_morning: 'Thank you! Have a wonderful day.',
+      routine_end_night: 'Thank you! Sleep well tonight.',
+      // setup
+      setup_title: 'Nice to meet you',
+      setup_sub: 'Welcome to Anshin-kun — let\'s get you set up',
+      setup_name_label: '🙂 Your name',
+      setup_name_ph: 'e.g. Hanako Tanaka',
+      setup_age_label: '🎂 Age',
+      setup_age_ph: 'e.g. 72',
+      setup_conditions_label: '💊 Medical conditions (optional)',
+      setup_conditions_ph: 'e.g. High blood pressure, Diabetes',
+      setup_morning_label: '☀️ Morning reminder',
+      setup_evening_label: '🌙 Evening reminder',
+      setup_save_btn: 'Save & get started →',
+      setup_back_btn: '← Back',
+      // history
+      history_title: 'History',
+      history_empty: 'No history yet',
+      history_loading: 'Loading…',
+      // schedule
+      schedule_title: 'Medicine',
+      btn_add_med: '+ Add medicine',
+      med_name_label: 'Medicine name (EN)',
+      med_name_jp_label: 'Medicine name (JP)',
+      med_name_ph: 'e.g. Blood pressure medicine',
+      med_dose_label: 'Dose',
+      med_dose_ph: 'e.g. 1 tablet',
+      med_times_label: 'Times (comma-separated)',
+      med_times_ph: 'e.g. 08:00, 21:00',
+      btn_save: 'Save',
+      btn_update: 'Update',
+      btn_edit: 'Edit',
+      btn_delete: 'Delete',
+      med_empty: 'No medicines added',
+      med_delete_confirm: 'Remove this medicine?',
+      med_editing: 'Editing medicine',
+      // family
+      family_title: 'Family',
+      btn_add_contact: '+ Add contact',
+      contact_name_label: 'Name',
+      contact_name_ph: 'e.g. Sakura Tanaka',
+      contact_phone_label: 'Phone',
+      contact_phone_ph: 'e.g. 090-1234-5678',
+      contact_rel_label: 'Relationship',
+      contact_rel_ph: 'e.g. Daughter',
+      alerts_empty: 'No pending alerts',
+      // nav
+      nav_home: 'Home',
+      nav_history: 'History',
+      nav_schedule: 'Medicine',
+      nav_family: 'Family',
+      nav_profile: 'Profile',
+      // misc
+      badge_high: '⚠ HIGH',
+      badge_medium: '⚡ MEDIUM',
+      badge_low: '✓ LOW',
+      alert_queued: 'Alert queued for family',
+      save_failed: 'Could not save',
+      weekly_report_btn: '📊 Send Weekly Report to LINE',
+      weekly_report_sending: '⏳ Sending…',
+      weekly_report_sent: '✓ Weekly report sent to LINE!',
+      weekly_report_error: 'Failed to send report',
+      sos_hint: 'Press & hold for 2 seconds to send a message to your loved ones',
+      sos_sending: '⏳ Sending…',
+      sos_sent: '✓ Message sent to your loved ones!',
+      sos_error: '⚠ Send failed — please try again',
+      med_alert_title: 'Time to take your medicine!',
+      med_alert_dismiss: '✓ Got it!',
+      checkin_reminder_morning: 'Good morning! Time for your morning check-in.',
+      checkin_reminder_night: 'Good evening! Time for your evening check-in.',
+      checkin_reminder_start: 'Start Check-in →',
+    },
+    ja: {
+      // status
+      status_offline: 'オフライン稼働中',
+      // home
+      btn_morning: '🌅 朝のチェックイン',
+      btn_night: '🌙 夜のチェックイン',
+      btn_help: '📋 ログを記録する',
+      // listening
+      listen_heading: '聞いています…',
+      listen_sub: 'はっきりと話しかけてください',
+      transcript_placeholder: '話しかけてください…',
+      speak_now: '🎤 話してください…',
+      btn_stop_send: '⏹ 送信',
+      or_type: '— または下に入力 —',
+      text_placeholder: 'ここに入力してください…',
+      btn_submit: '送信',
+      btn_cancel: 'キャンセル',
+      mic_blocked: 'マイクがブロックされています。http://localhost:8000/ui/ をご利用ください',
+      mic_retry: 'もう一度お試しください',
+      processing: '処理中…',
+      error_fallback: 'エラー — ブラウザ認識に切替中',
+      mic_unsupported: 'このブラウザはマイクに対応していません',
+      // result
+      result_title: '結果',
+      emergency_btn: '📞 119に電話',
+      btn_back: '← 戻る',
+      btn_speak_again: '🎤 もう一度話す',
+      // check-in
+      routine_morning: '朝のチェックイン',
+      routine_night: '夜のチェックイン',
+      ptt_hold: '🎤 押して話す',
+      ptt_listening: '🔴 聞いています…',
+      ptt_processing: '⏳ 処理中…',
+      ptt_hint: '押しながら話してください',
+      ptt_placeholder: '答えをどうぞ…',
+      ptt_retry: '聞こえませんでした。もう一度か、下に入力してください',
+      ptt_error_permission: 'マイクの許可が必要です。下に入力してください',
+      ptt_error_generic: 'マイクエラー。下に入力してください',
+      ptt_no_support: '音声入力非対応。下に入力してください',
+      ptt_text_ph: 'または、ここに入力してください',
+      btn_routine_exit: '終了',
+      routine_complete: '✓ チェックイン完了！',
+      routine_end_morning: 'ありがとうございます。良い一日をお過ごしください。',
+      routine_end_night: 'ありがとうございます。良い夜をお過ごしください。',
+      // setup
+      setup_title: 'はじめまして',
+      setup_sub: 'Anshin-kun へようこそ',
+      setup_name_label: '🙂 お名前',
+      setup_name_ph: '例: 田中 花子',
+      setup_age_label: '🎂 年齢',
+      setup_age_ph: '例: 72',
+      setup_conditions_label: '💊 持病・お薬メモ（任意）',
+      setup_conditions_ph: '例: 高血圧、糖尿病',
+      setup_morning_label: '☀️ 朝のお知らせ',
+      setup_evening_label: '🌙 夜のお知らせ',
+      setup_save_btn: '保存してはじめる →',
+      setup_back_btn: '← 戻る',
+      // history
+      history_title: '履歴',
+      history_empty: '履歴がありません',
+      history_loading: '読み込み中…',
+      // schedule
+      schedule_title: 'お薬',
+      btn_add_med: '+ お薬を追加',
+      med_name_label: '薬の名前 (EN)',
+      med_name_jp_label: '薬の名前 (JP)',
+      med_name_ph: 'e.g. Blood pressure medicine',
+      med_dose_label: '用量',
+      med_dose_ph: '例: 1錠',
+      med_times_label: '服用時刻（カンマ区切り）',
+      med_times_ph: '例: 08:00, 21:00',
+      btn_save: '保存',
+      btn_update: '更新',
+      btn_edit: '編集',
+      btn_delete: '削除',
+      med_empty: 'お薬が登録されていません',
+      med_delete_confirm: 'このお薬を削除しますか？',
+      med_editing: 'お薬を編集中',
+      // family
+      family_title: '家族',
+      btn_add_contact: '+ 連絡先を追加',
+      contact_name_label: '名前',
+      contact_name_ph: '例: 田中さくら',
+      contact_phone_label: '電話番号',
+      contact_phone_ph: '例: 090-1234-5678',
+      contact_rel_label: '続柄',
+      contact_rel_ph: '例: 娘',
+      alerts_empty: 'アラート待ちなし',
+      weekly_report_btn: '📊 週次レポートをLINEで送る',
+      weekly_report_sending: '⏳ 送信中…',
+      weekly_report_sent: '✓ LINEに週次レポートを送信しました！',
+      weekly_report_error: 'レポート送信に失敗しました',
+      sos_hint: '2秒間押し続けると、大切な人にメッセージが送られます',
+      sos_sending: '⏳ 送信中…',
+      sos_sent: '✓ 大切な人にメッセージが送信されました！',
+      sos_error: '⚠ 送信に失敗しました。もう一度お試しください',
+      med_alert_title: 'お薬の時間です！',
+      med_alert_dismiss: '✓ 了解',
+      checkin_reminder_morning: 'おはようございます！朝のチェックインの時間です。',
+      checkin_reminder_night: 'こんばんは！夜のチェックインの時間です。',
+      checkin_reminder_start: 'チェックインを始める →',
+      // nav
+      nav_home: 'ホーム',
+      nav_history: '履歴',
+      nav_schedule: 'お薬',
+      nav_family: '家族',
+      nav_profile: 'プロフィール',
+      // misc
+      badge_high: '⚠ 緊急',
+      badge_medium: '⚡ 注意',
+      badge_low: '✓ 安心',
+      alert_queued: '家族への通知 送信待ち',
+      save_failed: '保存できませんでした',
+    }
+  };
+
+  function _set(id, val) { const el = document.getElementById(id); if (el) el.textContent = val; }
+  function _ph(id, val)  { const el = document.getElementById(id); if (el) el.placeholder  = val; }
+
+  function refreshUIText() {
+    const t = UI[selectedLanguage];
+    // status bar
+    document.querySelector('.status-text').textContent = isAudioReady()
+      ? `🎙 On-device AI voice / ${selectedLanguage === 'en' ? 'LFM2.5-Audio' : 'LFM2.5-Audio-JP'}`
+      : t.status_offline;
+    // home buttons
+    _set('btn-morning-text', t.btn_morning);
+    _set('btn-night-text',   t.btn_night);
+    _set('btn-help-text',    t.btn_help);
+    _set('sos-hint-text',    t.sos_hint);
+    _set('med-alert-title',  t.med_alert_title);
+    _set('med-alert-dismiss',t.med_alert_dismiss);
+    // listening screen
+    _set('listen-heading',   t.listen_heading);
+    _set('listen-sub',       t.listen_sub);
+    _set('live-transcript',  t.transcript_placeholder);
+    _set('btn-stop-send',    t.btn_stop_send);
+    _set('or-type-label',    t.or_type);
+    _ph ('text-input',       t.text_placeholder);
+    _set('btn-submit-text',  t.btn_submit);
+    _set('btn-cancel-listen',t.btn_cancel);
+    // result screen
+    _set('result-title',     t.result_title);
+    _set('emergency-btn-text',  t.emergency_btn);
+    _set('btn-back-home',       t.btn_back);
+    _set('btn-speak-again-text', t.btn_speak_again);
+    // check-in screen
+    _set('ptt-label',        t.ptt_hold);
+    _set('ptt-hint-text',    t.ptt_hint);
+    _ph ('ptt-text-input',   t.ptt_text_ph);
+    _set('btn-routine-exit', t.btn_routine_exit);
+    _set('routine-title',    checkinType === 'morning' ? t.routine_morning : t.routine_night);
+    // setup screen
+    _set('setup-title-text',      t.setup_title);
+    _set('setup-sub-text',        t.setup_sub);
+    _set('setup-name-label',      t.setup_name_label);
+    _ph ('setup-name',            t.setup_name_ph);
+    _set('setup-age-label',       t.setup_age_label);
+    _ph ('setup-age',             t.setup_age_ph);
+    _set('setup-conditions-label',t.setup_conditions_label);
+    _ph ('setup-conditions',      t.setup_conditions_ph);
+    _set('setup-morning-label',   t.setup_morning_label);
+    _set('setup-evening-label',   t.setup_evening_label);
+    _set('setup-save-btn',        t.setup_save_btn);
+    _set('setup-back-btn',        t.setup_back_btn);
+    _set('btn-weekly-report',     t.weekly_report_btn);
+    // history
+    _set('history-title',    t.history_title);
+    // schedule
+    _set('schedule-title',   t.schedule_title);
+    _set('btn-add-med',      t.btn_add_med);
+    _set('med-name-label',    t.med_name_label);
+    _ph ('med-name',          t.med_name_ph);
+    _set('med-name-jp-label', t.med_name_jp_label);
+    _set('med-dose-label',   t.med_dose_label);
+    _ph ('med-dose',         t.med_dose_ph);
+    _set('med-times-label',  t.med_times_label);
+    _ph ('med-times',        t.med_times_ph);
+    _set('btn-save-med',     t.btn_save);
+    // family
+    _set('family-title',         t.family_title);
+    _set('btn-add-contact',      t.btn_add_contact);
+    _set('contact-name-label',   t.contact_name_label);
+    _ph ('contact-name',         t.contact_name_ph);
+    _set('contact-phone-label',  t.contact_phone_label);
+    _ph ('contact-phone',        t.contact_phone_ph);
+    _set('contact-rel-label',    t.contact_rel_label);
+    _ph ('contact-rel',          t.contact_rel_ph);
+    _set('btn-save-contact',     t.btn_save);
+    // nav
+    _set('nav-home-text',    t.nav_home);
+    _set('nav-history-text', t.nav_history);
+    _set('nav-schedule-text',t.nav_schedule);
+    _set('nav-family-text',  t.nav_family);
+    _set('nav-profile-text', t.nav_profile);
+  }
+
+  function setLanguage(lang) {
+    selectedLanguage = lang;
+    document.getElementById('lang-jp').classList.toggle('lang-active', lang === 'ja');
+    document.getElementById('lang-en').classList.toggle('lang-active', lang === 'en');
+    updateAudioBadge();
+    refreshUIText();
+    updateGreeting();
+    if (document.getElementById('screen-history').classList.contains('active'))  loadHistory();
+    if (document.getElementById('screen-schedule').classList.contains('active')) loadSchedule();
+    if (document.getElementById('screen-family').classList.contains('active'))   loadFamily();
+    startWakeWord(); // restart with correct language
+  }
+
+  /* ── Routine config ── */
+  const MORNING_QS = [
+    { en: 'How did you sleep last night?',        ja: '昨夜はよく眠れましたか？',           key: 'sleep_quality',
+      opts: [{en:'Very well',ja:'よく眠れた',val:'good'},{en:'Okay',ja:'まあまあ',val:'fair'},{en:'Poorly',ja:'あまり眠れなかった',val:'poor'}] },
+    { en: 'How are you feeling this morning?',     ja: '今朝の体調はどうですか？',             key: 'physical_state',
+      opts: [{en:'Good',ja:'良い',val:'good'},{en:'Okay',ja:'普通',val:'normal'},{en:'Not well',ja:'良くない',val:'pain'}] },
+    { en: 'Have you had breakfast?',               ja: '朝ごはんは食べましたか？',             key: 'ate_meals',
+      opts: [{en:'Yes',ja:'はい',val:'yes'},{en:'Not yet',ja:'まだ',val:'partial'},{en:'No',ja:'いいえ',val:'no'}] },
+    { en: 'Did you have a little walk?',           ja: '少し散歩しましたか？',                 key: 'had_walk',
+      opts: [{en:'Yes',ja:'はい',val:'yes'},{en:'No',ja:'いいえ',val:'no'}] },
+    { en: 'Do you need any help today?',           ja: '今日、何かお手伝いが必要ですか？',     key: 'concern_flagged',
+      opts: [{en:"I'm fine",ja:'大丈夫です',val:''},{en:'Yes please',ja:'お願いします',val:'needs help today'}] },
+  ];
+
+  const NIGHT_QS = [
+    { en: 'How was your day today?',               ja: '今日はどんな一日でしたか？',           key: 'mood',
+      opts: [{en:'Good',ja:'良い一日',val:'good'},{en:'Okay',ja:'普通',val:'neutral'},{en:'Difficult',ja:'大変だった',val:'low'}] },
+    { en: 'Did you eat your meals today?',         ja: '今日、食事はとれましたか？',           key: 'ate_meals',
+      opts: [{en:'Yes',ja:'はい',val:'yes'},{en:'Partially',ja:'少し',val:'partial'},{en:'No',ja:'いいえ',val:'no'}] },
+    { en: 'Did you take all your medicines today?',ja: '今日のお薬はすべて飲みましたか？',     key: 'medicine_taken',
+      opts: [{en:'Yes',ja:'はい',val:'yes'},{en:'Not sure',ja:'忘れたかも',val:'unsure'},{en:'No',ja:'いいえ',val:'no'}] },
+    { en: 'Did you go outside or stay active today?', ja: '今日は外出したり、体を動かしましたか？', key: 'social_contact',
+      opts: [{en:'Yes',ja:'はい',val:'yes'},{en:'A little',ja:'少し',val:'a little'},{en:'No',ja:'いいえ',val:'no'}] },
+    { en: 'Is there anything worrying you tonight?', ja: '今夜、何か心配なことはありますか？', key: 'concern_flagged',
+      opts: [{en:"No, I'm okay",ja:'大丈夫です',val:''},{en:'Yes, a little',ja:'少し心配です',val:'concern flagged at night'}] },
+  ];
+
+  let checkinType = 'morning';
+  let checkinStep = 0;
+  let checkinData = {};
+  let pttRecognition = null;
+  let pttActive = false;
+  let _pttTranscript  = '';   // finalized words
+  let _pttInterim     = '';   // latest interim (fallback if stopped mid-word)
+  let _pttUsingLFM    = false;
+  let _pttAudioCtx    = null;
+  let _pttAudioStream = null;
+  let _pttAudioNode   = null;
+  let _pttAudioSamples = [];
+  let activeRecognition = null;
+  let wakeRecognition = null;
+  let inSession = false;
+  let _sessionCancelled = false;
+  let _sessionConversation = {};
+  let _sessionTurnCount = 0;
+
+  /* ── Screen management ── */
+  function showScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + name).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    const nb = document.getElementById('nav-' + name);
+    if (nb) nb.classList.add('active');
+    if (name === 'home') startWakeWord();
+  }
+
+  function goHistory()  { showScreen('history');  loadHistory(); }
+  function goSchedule() { showScreen('schedule'); loadSchedule(); }
+  function goFamily()   { showScreen('family');   loadFamily(); }
+
+  function toggleForm(id) {
+    const el = document.getElementById(id);
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+  }
+
+  /* ── Greeting ── */
+  function updateGreeting() {
+    const h = new Date().getHours();
+    const name = userProfile.name ? `、${userProfile.name}さん` : '';
+    const nameEN = userProfile.name ? `, ${userProfile.name}` : '';
+    const greetJP = (h < 6 ? 'こんばんは' : h < 11 ? 'おはようございます' : h < 18 ? 'こんにちは' : 'こんばんは') + name;
+    const greetEN = (h < 6 ? 'Good evening' : h < 11 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + nameEN;
+    const timeStr = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    if (selectedLanguage === 'en') {
+      document.getElementById('home-greeting').textContent = greetEN;
+      document.getElementById('home-time').textContent = timeStr;
+    } else {
+      document.getElementById('home-greeting').textContent = greetJP;
+      document.getElementById('home-time').textContent = (h < 6 ? 'Good evening' : h < 11 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ' · ' + timeStr;
+    }
+  }
+
+  /* ── TTS voice selection ── */
+  const VOICE_PREFS = {
+    'ja-JP': ['Kyoko', 'Otoya', 'O-Ren'],
+    'en-US': ['Samantha', 'Karen', 'Moira', 'Tessa', 'Fiona', 'Victoria'],
+  };
+  let _voiceCache = {};
+
+  function _buildVoiceCache() {
+    const all = window.speechSynthesis.getVoices();
+    if (!all.length) return;
+    _voiceCache = {};
+    for (const [lang, prefs] of Object.entries(VOICE_PREFS)) {
+      for (const name of prefs) {
+        const v = all.find(v => v.name === name);
+        if (v) { _voiceCache[lang] = v; break; }
+      }
+      if (!_voiceCache[lang]) {
+        _voiceCache[lang] = all.find(v => v.lang === lang && v.localService)
+                         || all.find(v => v.lang.startsWith(lang.split('-')[0]))
+                         || null;
+      }
+    }
+    console.log('[TTS] JP voice:', _voiceCache['ja-JP']?.name, '| EN voice:', _voiceCache['en-US']?.name);
+  }
+
+  function _bestVoice(lang) { return _voiceCache[lang] || null; }
+
+  // Chrome loads voices asynchronously — build cache when ready
+  if (window.speechSynthesis) {
+    _buildVoiceCache(); // works immediately in Firefox / Safari
+    window.speechSynthesis.onvoiceschanged = _buildVoiceCache; // fires in Chrome
+  }
+
+  function _ssSpeak(text, lang, rate = 0.88) {
+    if (!window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    // Chrome bug: speech queue gets paused after idle — resume() unpauses it
+    window.speechSynthesis.resume();
+    const utt = new SpeechSynthesisUtterance(text);
+    utt.lang  = lang;
+    utt.rate  = rate;
+    utt.pitch = 1.05;
+    const voice = _bestVoice(lang);
+    if (voice) utt.voice = voice;
+    window.speechSynthesis.speak(utt);
+  }
+
+  /* ── Notification beep (AudioContext — works from timers once unlocked) ── */
+  let _notifCtx = null;
+
+  document.addEventListener('click', () => {
+    if (_notifCtx) { if (_notifCtx.state === 'suspended') _notifCtx.resume(); return; }
+    try { _notifCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch {}
+  }, { capture: true });
+
+  function _playNotifBeep() {
+    if (!_notifCtx || _notifCtx.state !== 'running') return;
+    [[660, 0], [880, 0.28]].forEach(([freq, delay]) => {
+      const osc  = _notifCtx.createOscillator();
+      const gain = _notifCtx.createGain();
+      osc.connect(gain);
+      gain.connect(_notifCtx.destination);
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const t = _notifCtx.currentTime + delay;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.35, t + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+      osc.start(t);
+      osc.stop(t + 0.7);
+    });
+  }
+
+  function _ssSpeakAsync(text, lang, rate = 0.88) {
+    return new Promise(resolve => {
+      if (!window.speechSynthesis) return resolve();
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.resume();
+      setTimeout(() => {
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.lang  = lang;
+        utt.rate  = rate;
+        utt.pitch = 1.05;
+        const voice = _bestVoice(lang);
+        if (voice) utt.voice = voice;
+        const guard = setTimeout(resolve, Math.max(3000, text.length * 100));
+        utt.onend = utt.onerror = () => { clearTimeout(guard); resolve(); };
+        window.speechSynthesis.speak(utt);
+      }, 50);
+    });
+  }
+
+  /* ── TTS ── */
+  async function speak(text) {
+    if (!text) return;
+    if (isAudioReady()) {
+      try {
+        const res = await fetch(API + '/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, language: selectedLanguage }),
+        });
+        if (res.ok) {
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const audio = new Audio(url);
+          audio.onended = () => URL.revokeObjectURL(url);
+          await audio.play().catch(() => {});
+          return;
+        }
+      } catch {}
+    }
+    const lang = selectedLanguage === 'en' ? 'en-US' : 'ja-JP';
+    await _ssSpeakAsync(text, lang);
+  }
+
+  /* ── Session loop countdown ── */
+  let _sessionTimer = null;
+  function _scheduleNextListen(delaySec) {
+    const el = document.getElementById('session-countdown');
+    if (_sessionTimer) { clearInterval(_sessionTimer); _sessionTimer = null; }
+    el.style.display = 'block';
+    let remaining = delaySec;
+    const label = selectedLanguage === 'en' ? 'Listening again in' : '次の聞き取りまで';
+    el.textContent = `🎤 ${label} ${remaining}s…`;
+    _sessionTimer = setInterval(() => {
+      remaining--;
+      if (remaining <= 0) {
+        clearInterval(_sessionTimer); _sessionTimer = null;
+        el.style.display = 'none';
+        if (inSession) startListening();
+      } else {
+        el.textContent = `🎤 ${label} ${remaining}s…`;
+      }
+    }, 1000);
+  }
+
+  async function endSession() {
+    inSession = false;
+    document.getElementById('btn-speak-again').style.display = 'none';
+
+    const convCopy = { ..._sessionConversation };
+    _sessionConversation = {};
+    _sessionTurnCount = 0;
+
+    showScreen('home');
+
+    if (Object.keys(convCopy).length === 0) return;
+
+    // Fire log + risk assessment in background — navigate home immediately
+    try {
+      const res = await fetch(API + '/log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ conversation: convCopy, language: selectedLanguage }),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const ra = data.risk_assessment || {};
+      if (ra.alert_needed && ra.first_aid_speech) {
+        _showFirstAid(ra.first_aid_speech, data.line_alert_status);
+      }
+    } catch {}
+  }
+
+  function _showFirstAid(speech, lineStatus) {
+    const overlay   = document.getElementById('first-aid-overlay');
+    const textEl    = document.getElementById('first-aid-text');
+    const noticeEl  = document.getElementById('first-aid-alert-notice');
+    const isEN      = selectedLanguage === 'en';
+
+    textEl.textContent   = speech;
+    noticeEl.textContent = lineStatus === 'SUCCESS'
+      ? (isEN ? '📨 Your family has been notified' : '📨 ご家族に連絡しました')
+      : '';
+
+    overlay.style.display = 'block';
+    speak(speech);
+  }
+
+  /* ── WAV encoder (for on-device ASR) ── */
+  function _writeStr(view, off, s) { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); }
+  function encodeWAV(samples, sr) {
+    const buf = new ArrayBuffer(44 + samples.length * 2);
+    const v = new DataView(buf);
+    _writeStr(v, 0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true);
+    _writeStr(v, 8, 'WAVE'); _writeStr(v, 12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    _writeStr(v, 36, 'data'); v.setUint32(40, samples.length * 2, true);
+    for (let i = 0; i < samples.length; i++) {
+      const s = Math.max(-1, Math.min(1, samples[i]));
+      v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+    }
+    return new Blob([buf], { type: 'audio/wav' });
+  }
+
+  /* ── AudioRecorder (for on-device ASR via MediaRecorder → WAV) ── */
+  class AudioRecorder {
+    constructor() { this.ctx = null; this.stream = null; this.proc = null; this.analyser = null; this.chunks = []; this.sr = 16000; }
+    async start() {
+      this.chunks = [];
+      this.stream = await navigator.mediaDevices.getUserMedia({
+        audio: { sampleRate: 16000, channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+      this.ctx = new AudioContext({ sampleRate: 16000 });
+      const src = this.ctx.createMediaStreamSource(this.stream);
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 256;
+      this.proc = this.ctx.createScriptProcessor(4096, 1, 1);
+      this.proc.onaudioprocess = e => this.chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      src.connect(this.analyser);
+      src.connect(this.proc);
+      this.proc.connect(this.ctx.destination);
+    }
+    getLevel() {
+      if (!this.analyser) return 0;
+      const data = new Uint8Array(this.analyser.frequencyBinCount);
+      this.analyser.getByteFrequencyData(data);
+      return data.reduce((a, b) => a + b, 0) / data.length / 255;
+    }
+    stop() {
+      try { this.proc.disconnect(); } catch {}
+      try { this.stream.getTracks().forEach(t => t.stop()); } catch {}
+      try { this.ctx.close(); } catch {}
+      const total = this.chunks.reduce((a, b) => a + b.length, 0);
+      const pcm = new Float32Array(total);
+      let off = 0;
+      for (const c of this.chunks) { pcm.set(c, off); off += c.length; }
+      return encodeWAV(pcm, this.sr);
+    }
+  }
+  let _recorder = null;
+  let _displaySR = null;
+  let _levelTimer = null;
+  let _stopDeviceListeningFn = null;
+
+  function _startLevelAnimation() {
+    const bars = document.querySelectorAll('.mic-bar');
+    document.getElementById('mic-bars').style.display = 'flex';
+    _levelTimer = setInterval(() => {
+      if (!_recorder) return;
+      const level = _recorder.getLevel();
+      bars.forEach((bar, i) => {
+        const jitter = (Math.random() - 0.5) * 0.15;
+        const h = Math.max(4, Math.min(40, (level + jitter) * 220));
+        bar.style.height = h + 'px';
+      });
+    }, 80);
+  }
+
+  function _stopLevelAnimation() {
+    if (_levelTimer) { clearInterval(_levelTimer); _levelTimer = null; }
+    document.getElementById('mic-bars').style.display = 'none';
+    document.querySelectorAll('.mic-bar').forEach(b => b.style.height = '4px');
+  }
+
+  /* ── Active listening (triage) ── */
+  function startListening() {
+    inSession = true;
+    _sessionCancelled = false;
+    _sessionConversation = {};
+    _sessionTurnCount = 0;
+    if (wakeRecognition) { wakeRecognition._stopped = true; try { wakeRecognition.stop(); } catch {} wakeRecognition = null; }
+    showScreen('listening');
+    const t = UI[selectedLanguage];
+    document.getElementById('live-transcript').textContent = UI[selectedLanguage].transcript_placeholder;
+    document.getElementById('text-input').value = '';
+    document.getElementById('home-avatar').classList.add('pulse');
+    document.getElementById('btn-cancel-listen').textContent = UI[selectedLanguage].btn_cancel;
+
+    if (isAudioReady()) {
+      _startDeviceListening();
+    } else {
+      _startBrowserListening();
+    }
+  }
+
+  async function _startDeviceListening() {
+    const transcriptEl = document.getElementById('live-transcript');
+    const stopBtn = document.getElementById('btn-stop-send');
+
+    // Run browser SR in parallel purely for live transcript display
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR) {
+      _displaySR = new SR();
+      _displaySR.lang = selectedLanguage === 'en' ? 'en-US' : 'ja-JP';
+      _displaySR.continuous = true;
+      _displaySR.interimResults = true;
+      _displaySR.onresult = e => {
+        let t = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript;
+        if (t) transcriptEl.textContent = t;
+      };
+      _displaySR.onend = () => { if (_displaySR) { try { _displaySR.start(); } catch {} } };
+      try { _displaySR.start(); } catch {}
+    }
+
+    try {
+      _recorder = new AudioRecorder();
+      await _recorder.start();
+      _startLevelAnimation();
+      stopBtn.style.display = 'block';
+      transcriptEl.textContent = UI[selectedLanguage].speak_now;
+
+      // Expose stop function so the button and auto-stop both call the same path
+      _stopDeviceListeningFn = async () => {
+        _stopDeviceListeningFn = null;
+        stopBtn.style.display = 'none';
+        _stopLevelAnimation();
+        // Capture user's spoken text before overwriting the transcript display
+        const userSpeech = transcriptEl.textContent || '';
+        if (_displaySR) { try { _displaySR.onend = null; _displaySR.stop(); } catch {} _displaySR = null; }
+        if (!_recorder) return;
+        const wavBlob = _recorder.stop();
+        _recorder = null;
+        transcriptEl.textContent = '⏳ LFM2.5-Audio processing…';
+        try {
+          const fd = new FormData();
+          fd.append('file', wavBlob, 'input.wav');
+          const res = await fetch(API + '/voice/chat', { method: 'POST', body: fd });
+          if (!res.ok) throw new Error(res.status);
+          if (_sessionCancelled) return;
+          const aiTranscript = decodeURIComponent(res.headers.get('X-Transcript') || '');
+          const audioBlob    = res.status !== 204 ? await res.blob() : null;
+          transcriptEl.textContent = aiTranscript || '…';
+          // Accumulate this turn into the session conversation dict
+          const speakNowPlaceholder = UI[selectedLanguage].speak_now || '';
+          const userMsg = (userSpeech && userSpeech !== speakNowPlaceholder) ? userSpeech : '[Voice input]';
+          _sessionTurnCount++;
+          _sessionConversation[`turn_${_sessionTurnCount}`] = {
+            user_msg: userMsg,
+            ai_response: aiTranscript,
+          };
+          showVoiceResult(aiTranscript, audioBlob);
+        } catch {
+          transcriptEl.textContent = UI[selectedLanguage].error_fallback;
+          audioStatus[selectedLanguage] = false;
+          updateAudioBadge();
+          _startBrowserListening();
+        }
+      };
+
+      // Auto-stop after 30 seconds as a fallback
+      setTimeout(() => { if (_stopDeviceListeningFn) _stopDeviceListeningFn(); }, 30000);
+
+    } catch {
+      _stopLevelAnimation();
+      stopBtn.style.display = 'none';
+      if (_displaySR) { try { _displaySR.onend = null; _displaySR.stop(); } catch {} _displaySR = null; }
+      _startBrowserListening();
+    }
+  }
+
+  function stopAndSend() {
+    if (_stopDeviceListeningFn) _stopDeviceListeningFn();
+  }
+
+  function _startBrowserListening() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      document.getElementById('live-transcript').textContent = UI[selectedLanguage].mic_unsupported;
+      return;
+    }
+    const r = new SR();
+    r.lang = selectedLanguage === 'en' ? 'en-US' : 'ja-JP';
+    r.continuous = false;
+    r.interimResults = true;
+    activeRecognition = r;
+    r.onresult = e => {
+      let t = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript;
+      document.getElementById('live-transcript').textContent = t;
+      if (e.results[e.results.length - 1].isFinal) processText(t);
+    };
+    r.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        document.getElementById('live-transcript').textContent = UI[selectedLanguage].mic_blocked;
+      } else {
+        document.getElementById('live-transcript').textContent = UI[selectedLanguage].mic_retry;
+      }
+    };
+    r.start();
+  }
+
+  function submitText() {
+    const input = document.getElementById('text-input');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    if (activeRecognition) { try { activeRecognition.stop(); } catch {} activeRecognition = null; }
+    document.getElementById('live-transcript').textContent = text;
+    processText(text);
+  }
+
+  function cancelListening() {
+    inSession = false;
+    _sessionCancelled = true;
+    _sessionConversation = {};
+    _sessionTurnCount = 0;
+    if (_sessionTimer) { clearInterval(_sessionTimer); _sessionTimer = null; }
+    _stopDeviceListeningFn = null;
+    _stopLevelAnimation();
+    document.getElementById('btn-stop-send').style.display = 'none';
+    if (_recorder) { try { _recorder.stop(); } catch {} _recorder = null; }
+    if (_displaySR) { try { _displaySR.onend = null; _displaySR.stop(); } catch {} _displaySR = null; }
+    if (activeRecognition) { try { activeRecognition.stop(); } catch {} activeRecognition = null; }
+    document.getElementById('home-avatar').classList.remove('pulse');
+    showScreen('home');
+  }
+
+  async function processText(text) {
+    if (activeRecognition) { try { activeRecognition.stop(); } catch {} activeRecognition = null; }
+    document.getElementById('home-avatar').classList.remove('pulse');
+
+    const lower = text.toLowerCase();
+    if (lower.includes('ohayou') || lower.includes('おはよう')) { startRoutine('morning'); return; }
+    if (lower.includes('oyasumi') || lower.includes('おやすみ')) { startRoutine('night'); return; }
+
+    document.getElementById('live-transcript').textContent = UI[selectedLanguage].processing;
+
+    try {
+      const res = await fetch(API + '/triage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, language: selectedLanguage }),
+      });
+      if (_sessionCancelled) return;
+      showResult(await res.json());
+    } catch {
+      if (_sessionCancelled) return;
+      showResult({
+        severity: 'HIGH',
+        spoken_reply: selectedLanguage === 'en'
+          ? 'Could not connect. Please call 119 for emergencies.'
+          : '接続できませんでした。安全のため119に電話してください。',
+        recommended_action: selectedLanguage === 'en' ? 'Call 119' : '119に電話',
+        call_emergency: true,
+        family_alert: '通信エラーが発生しました。ご確認をお願いします。',
+        follow_up_question: '',
+      });
+    }
+  }
+
+  async function showVoiceResult(text, audioBlob) {
+    const t = UI[selectedLanguage];
+    document.getElementById('result-title').textContent = selectedLanguage === 'en' ? 'AI Response' : 'AI 返答';
+    const badge = document.getElementById('result-badge');
+    badge.style.cssText = 'display:inline-block;padding:6px 14px;border-radius:20px;font-size:14px;font-weight:600;background:#e3f2fd;color:#1565c0;margin-bottom:20px';
+    badge.className = '';
+    badge.textContent = '🎙 LFM2.5-Audio';
+    document.getElementById('result-reply').textContent = text;
+    document.getElementById('result-action').textContent = '';
+    document.getElementById('result-followup').textContent = '';
+    document.getElementById('result-alert').innerHTML = '';
+    document.getElementById('emergency-btn').style.display = 'none';
+    document.getElementById('btn-speak-again').style.display = 'none';
+    document.getElementById('btn-back-home').textContent =
+      inSession ? (selectedLanguage === 'en' ? 'End Session' : 'セッション終了') : t.btn_back;
+    showScreen('result');
+    if (audioBlob) {
+      await new Promise(resolve => {
+        const url = URL.createObjectURL(audioBlob);
+        const audio = new Audio(url);
+        audio.onended = () => { URL.revokeObjectURL(url); resolve(); };
+        audio.onerror = () => { URL.revokeObjectURL(url); resolve(); };
+        audio.play().catch(resolve);
+      });
+    }
+    if (inSession) document.getElementById('btn-speak-again').style.display = 'block';
+  }
+
+  async function showResult(d) {
+    const sev = d.severity || 'HIGH';
+    const t = UI[selectedLanguage];
+    const badge = document.getElementById('result-badge');
+    document.getElementById('result-title').textContent = t.result_title;
+    badge.style.cssText = '';
+    badge.className = 'badge badge-' + sev;
+    badge.textContent = sev === 'HIGH' ? t.badge_high : sev === 'MEDIUM' ? t.badge_medium : t.badge_low;
+
+    document.getElementById('result-reply').textContent  = d.spoken_reply || '';
+    document.getElementById('result-action').textContent = d.recommended_action || '';
+    document.getElementById('result-followup').textContent = d.follow_up_question || '';
+
+    const alertEl = document.getElementById('result-alert');
+    alertEl.innerHTML = d.family_alert
+      ? `<div class="alert-notice">📨 ${t.alert_queued}<br><small>${escapeHtml(d.family_alert)}</small></div>`
+      : '';
+
+    document.getElementById('emergency-btn').style.display = d.call_emergency ? 'block' : 'none';
+    document.getElementById('btn-speak-again').style.display = 'none';
+    document.getElementById('btn-back-home').textContent =
+      inSession ? (selectedLanguage === 'en' ? 'End Session' : 'セッション終了') : t.btn_back;
+
+    showScreen('result');
+
+    // Wait for AI to finish speaking before showing the Speak Again button
+    await speak(d.spoken_reply);
+
+    if (inSession && !d.call_emergency) {
+      document.getElementById('btn-speak-again').style.display = 'block';
+    }
+  }
+
+  /* ── Profile / Onboarding ── */
+  function openSettings() {
+    if (userProfile.name) document.getElementById('setup-name').value = userProfile.name;
+    if (userProfile.age)  document.getElementById('setup-age').value  = userProfile.age;
+    if (userProfile.conditions) document.getElementById('setup-conditions').value = userProfile.conditions;
+    document.getElementById('setup-morning').value = userProfile.morning_time || '08:00';
+    document.getElementById('setup-evening').value = userProfile.evening_time || '20:00';
+    document.getElementById('setup-back-btn').style.display = 'block';
+    showScreen('setup');
+  }
+
+  async function loadProfile() {
+    // Try server first, fall back to localStorage
+    try {
+      const res = await fetch(API + '/profile');
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.name) {
+          userProfile = data;
+          localStorage.setItem('anshin_profile', JSON.stringify(data));
+        }
+      }
+    } catch {}
+
+    if (!userProfile.name) {
+      const stored = localStorage.getItem('anshin_profile');
+      if (stored) {
+        try { userProfile = JSON.parse(stored); } catch {}
+      }
+    }
+
+    if (userProfile.name) {
+      if (userProfile.language) {
+        selectedLanguage = userProfile.language;
+        document.getElementById('lang-jp').classList.toggle('lang-active', selectedLanguage === 'ja');
+        document.getElementById('lang-en').classList.toggle('lang-active', selectedLanguage === 'en');
+      }
+      _setupReminders();
+      updateGreeting();
+      showScreen('home');
+    } else {
+      showScreen('setup');
+    }
+  }
+
+  async function saveSetup() {
+    const name = document.getElementById('setup-name').value.trim();
+    if (!name) {
+      document.getElementById('setup-name').style.borderColor = '#c62828';
+      document.getElementById('setup-name').focus();
+      return;
+    }
+    document.getElementById('setup-name').style.borderColor = '';
+
+    const profile = {
+      name,
+      age: parseInt(document.getElementById('setup-age').value) || null,
+      conditions: document.getElementById('setup-conditions').value.trim(),
+      morning_time: document.getElementById('setup-morning').value || '08:00',
+      evening_time: document.getElementById('setup-evening').value || '20:00',
+      language: selectedLanguage,
+    };
+
+    try {
+      await fetch(API + '/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(profile),
+      });
+    } catch {}
+
+    userProfile = profile;
+    localStorage.setItem('anshin_profile', JSON.stringify(profile));
+
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      await Notification.requestPermission().catch(() => {});
+    }
+
+    _setupReminders();
+    updateGreeting();
+    showScreen('home');
+  }
+
+  // Align a repeating task to wall-clock minute boundaries so it fires at HH:MM:00
+  function _everyMinuteAligned(fn, state) {
+    clearTimeout(state.timeout);
+    clearInterval(state.interval);
+    const now = new Date();
+    const msUntilNextMinute = (60 - now.getSeconds()) * 1000 - now.getMilliseconds() + 50;
+    state.timeout = setTimeout(() => {
+      fn();
+      state.interval = setInterval(fn, 60000);
+    }, msUntilNextMinute);
+  }
+
+  let _reminderState = { timeout: null, interval: null };
+  let _nudgeShown    = new Set(); // "morning-2026-06-07" dedup keys
+
+  function _setupReminders() {
+    const tick = () => {
+      const now  = new Date();
+      const hhmm = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+      if (hhmm === (userProfile.morning_time || '08:00')) _nudgeCheckin('morning');
+      if (hhmm === (userProfile.evening_time || '20:00')) _nudgeCheckin('night');
+    };
+    tick(); // check immediately in case we just loaded at the reminder minute
+    _everyMinuteAligned(tick, _reminderState);
+  }
+
+  let _pendingCheckinType = null;
+  let _pendingCheckinMsg  = '';
+
+  function _startCheckinFromReminder() {
+    document.getElementById('checkin-reminder').style.display = 'none';
+    // Button click = user gesture → speech guaranteed to work here
+    if (_pendingCheckinMsg) {
+      const isEN = selectedLanguage === 'en';
+      _ssSpeak(_pendingCheckinMsg, isEN ? 'en-US' : 'ja-JP', 0.85);
+    }
+    if (_pendingCheckinType) startCheckin(_pendingCheckinType);
+  }
+
+  function _nudgeCheckin(type) {
+    const today = new Date().toDateString();
+    const key   = `${type}-${today}`;
+    if (_nudgeShown.has(key)) return;
+    _nudgeShown.add(key);
+
+    const t    = UI[selectedLanguage];
+    const isEN = selectedLanguage === 'en';
+    const msg  = type === 'morning' ? t.checkin_reminder_morning : t.checkin_reminder_night;
+
+    // 1. AudioContext beep — reliable from timers once AudioContext is unlocked by any click
+    _playNotifBeep();
+
+    // 2. In-app banner — always works
+    _pendingCheckinType = type;
+    _pendingCheckinMsg  = msg;
+    const banner = document.getElementById('checkin-reminder');
+    document.getElementById('checkin-reminder-msg').textContent   = msg;
+    document.getElementById('checkin-reminder-start').textContent = t.checkin_reminder_start;
+    banner.style.display = 'block';
+    setTimeout(() => { banner.style.display = 'none'; }, 60000);
+
+    // 3. Browser notification — best-effort
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      new Notification(isEN ? 'Anshin-kun 🌿' : '安心くん 🌿', { body: msg, tag: `checkin-${type}` });
+    }
+
+    // 4. Speech — best-effort from timer; resume() fixes Chrome's stuck-queue bug
+    //    Guaranteed fallback: speech also plays in _startCheckinFromReminder on button click
+    setTimeout(() => _ssSpeak(msg, isEN ? 'en-US' : 'ja-JP', 0.85), 800);
+  }
+
+  /* ── Check-in flow ── */
+  function startCheckin(type) {
+    checkinType = type;
+    checkinStep = 0;
+    checkinData = { routine: type };
+    document.getElementById('routine-title').textContent =
+      type === 'morning' ? UI[selectedLanguage].routine_morning : UI[selectedLanguage].routine_night;
+    showScreen('routine');
+    _renderCheckinStep();
+    _setupPTT();
+  }
+
+  function _renderCheckinStep() {
+    const qs = checkinType === 'morning' ? MORNING_QS : NIGHT_QS;
+    if (checkinStep >= qs.length) { _finishCheckin(); return; }
+
+    const q = qs[checkinStep];
+    const text = selectedLanguage === 'en' ? q.en : q.ja;
+    const isLastQ = checkinStep === qs.length - 1;
+
+    document.getElementById('checkin-steps-label').textContent = `${checkinStep + 1} / ${qs.length}`;
+    document.getElementById('routine-q').textContent = text;
+
+    // Progress dots
+    const dots = document.getElementById('routine-dots');
+    dots.innerHTML = '';
+    qs.forEach((_, i) => {
+      const d = document.createElement('div');
+      d.className = 'dot' + (i < checkinStep ? ' done' : i === checkinStep ? ' current' : '');
+      dots.appendChild(d);
+    });
+
+    const tapArea = document.getElementById('tap-answers');
+    const pttContainer = document.getElementById('ptt-container');
+
+    if (isLastQ) {
+      // Q5: PTT only — no tap buttons
+      tapArea.innerHTML = '';
+      tapArea.style.display = 'none';
+      pttContainer.style.display = 'block';
+      const transcriptEl = document.getElementById('checkin-transcript');
+      transcriptEl.textContent = UI[selectedLanguage].ptt_placeholder;
+      const pttBtn = document.getElementById('ptt-btn');
+      pttBtn.classList.remove('ptt-active');
+      document.getElementById('ptt-label').textContent = UI[selectedLanguage].ptt_hold;
+    } else {
+      // Q1–Q4: large tap buttons only
+      pttContainer.style.display = 'none';
+      tapArea.style.display = 'block';
+      tapArea.innerHTML = '';
+      q.opts.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'tap-btn';
+        btn.textContent = selectedLanguage === 'en' ? opt.en : opt.ja;
+        btn.onclick = () => _submitAnswer(opt.val, selectedLanguage === 'en' ? opt.en : opt.ja);
+        tapArea.appendChild(btn);
+      });
+    }
+
+    // Q5: use LFM2.5-Audio model TTS via /tts; Q1-Q4: browser TTS (no model latency)
+    if (isLastQ) {
+      speak(text); // uses /tts endpoint (LFM2.5-Audio), auto-falls back to browser TTS
+    } else {
+      setTimeout(() => _ssSpeak(text, selectedLanguage === 'en' ? 'en-US' : 'ja-JP', 0.85), 200);
+    }
+  }
+
+  function _setupPTT() {
+    const qs = checkinType === 'morning' ? MORNING_QS : NIGHT_QS;
+    if (checkinStep !== qs.length - 1) return; // only wire for last question
+    const btn = document.getElementById('ptt-btn');
+    const fresh = btn.cloneNode(true);
+    btn.parentNode.replaceChild(fresh, btn);
+
+    const start = (e) => { e.preventDefault(); _startPTT(); };
+    const stop  = (e) => { e.preventDefault(); _stopPTT(); };
+
+    fresh.addEventListener('mousedown',  start);
+    fresh.addEventListener('touchstart', start, { passive: false });
+    fresh.addEventListener('mouseup',    stop);
+    fresh.addEventListener('mouseleave', stop);
+    fresh.addEventListener('touchend',   stop);
+    fresh.addEventListener('touchcancel',stop);
+  }
+
+  function _pttLaunchRecognition() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR || !pttActive) return;
+
+    const t            = UI[selectedLanguage];
+    const transcriptEl = document.getElementById('checkin-transcript');
+    const labelEl      = document.getElementById('ptt-label');
+    const textInput    = document.getElementById('ptt-text-input');
+    const btn          = document.getElementById('ptt-btn');
+
+    const rec = new SR();
+    pttRecognition = rec;
+    rec.lang             = selectedLanguage === 'en' ? 'en-US' : 'ja-JP';
+    rec.continuous       = true;   // keep mic open for the full hold duration
+    rec.interimResults   = true;
+    rec.maxAlternatives  = 1;
+
+    // audiostart = mic hardware is confirmed open
+    rec.onaudiostart = () => {
+      if (btn) btn.classList.add('ptt-audio');
+      if (labelEl) labelEl.textContent = t.ptt_listening;
+    };
+
+    rec.onaudioend = () => {
+      if (btn) btn.classList.remove('ptt-audio');
+    };
+
+    rec.onresult = e => {
+      // With continuous=true, e.results accumulates all utterances this session.
+      let finals = '', interim = '';
+      for (let i = 0; i < e.results.length; i++) {
+        if (e.results[i].isFinal) finals += e.results[i][0].transcript + ' ';
+        else interim += e.results[i][0].transcript;
+      }
+      _pttTranscript = finals.trim();
+      _pttInterim    = interim;    // keep latest interim as fallback
+      transcriptEl.textContent = (_pttTranscript + (interim ? ' ' + interim : '')).trim() || '…';
+    };
+
+    rec.onerror = (ev) => {
+      if (btn) btn.classList.remove('ptt-audio');
+      const fatal = ev.error === 'not-allowed' || ev.error === 'service-not-allowed'
+                 || ev.error === 'audio-capture';
+      if (fatal) {
+        const msg = (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')
+          ? t.ptt_error_permission
+          : t.ptt_error_generic + ' (' + ev.error + ')';
+        transcriptEl.textContent = msg;
+        if (btn) btn.classList.remove('ptt-active');
+        if (labelEl) labelEl.textContent = t.ptt_hold;
+        pttActive = false;
+        pttRecognition = null;
+        if (textInput) textInput.focus();
+      }
+      // no-speech / aborted / network: let onend fire and restart if still held
+    };
+
+    rec.onend = () => {
+      if (pttRecognition !== rec) return; // _stopPTT already took over
+      if (btn) btn.classList.remove('ptt-audio');
+      pttRecognition = null;
+      if (pttActive) {
+        // ended unexpectedly while button still held — restart
+        setTimeout(_pttLaunchRecognition, 80);
+      }
+    };
+
+    try {
+      rec.start();
+    } catch (err) {
+      if (btn) { btn.classList.remove('ptt-active'); btn.classList.remove('ptt-audio'); }
+      if (labelEl) labelEl.textContent = t.ptt_hold;
+      transcriptEl.textContent = t.ptt_error_generic + ' (' + err.message + ')';
+      pttActive = false;
+      pttRecognition = null;
+      if (textInput) textInput.focus();
+    }
+  }
+
+  /* ── WAV encoder (client-side PCM → WAV) ── */
+  function _encodeWAV(samples, sr) {
+    const buf  = new ArrayBuffer(44 + samples.length * 2);
+    const view = new DataView(buf);
+    const ws   = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+    ws(0, 'RIFF'); view.setUint32(4, 36 + samples.length * 2, true);
+    ws(8, 'WAVE'); ws(12, 'fmt ');
+    view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, sr, true); view.setUint32(28, sr * 2, true);
+    view.setUint16(32, 2, true);  view.setUint16(34, 16, true);
+    ws(36, 'data'); view.setUint32(40, samples.length * 2, true);
+    let off = 44;
+    for (let i = 0; i < samples.length; i++) {
+      const s = Math.max(-1, Math.min(1, samples[i]));
+      view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      off += 2;
+    }
+    return buf;
+  }
+
+  function _startPTT() {
+    if (pttActive) return;
+
+    const t            = UI[selectedLanguage];
+    const transcriptEl = document.getElementById('checkin-transcript');
+    const labelEl      = document.getElementById('ptt-label');
+    const textInput    = document.getElementById('ptt-text-input');
+    const btn          = document.getElementById('ptt-btn');
+
+    pttActive        = true;
+    _pttTranscript   = '';
+    _pttInterim      = '';
+    _pttAudioSamples = [];
+    _pttUsingLFM     = false;
+
+    window.speechSynthesis && window.speechSynthesis.cancel();
+    btn.classList.add('ptt-active');
+    labelEl.textContent      = '⏳ Starting…';
+    transcriptEl.textContent = '…';
+
+    if (isAudioReady()) {
+      // ── LFM2.5-Audio path: record raw PCM, send to /asr ──
+      _pttUsingLFM = true;
+      navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } })
+        .then(stream => {
+          if (!pttActive) { stream.getTracks().forEach(tk => tk.stop()); return; }
+          _pttAudioStream = stream;
+          const ctx    = new AudioContext({ sampleRate: 16000 });
+          _pttAudioCtx = ctx;
+          const src    = ctx.createMediaStreamSource(stream);
+          const node   = ctx.createScriptProcessor(4096, 1, 1);
+          _pttAudioNode = node;
+          node.onaudioprocess = e => {
+            if (pttActive) _pttAudioSamples.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+          };
+          src.connect(node);
+          node.connect(ctx.destination);
+          btn.classList.add('ptt-audio');
+          labelEl.textContent = t.ptt_listening;
+        })
+        .catch(err => {
+          _pttUsingLFM = false;
+          if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+            transcriptEl.textContent = t.ptt_error_permission;
+            btn.classList.remove('ptt-active');
+            labelEl.textContent = t.ptt_hold;
+            pttActive = false;
+            if (textInput) textInput.focus();
+          } else {
+            _pttLaunchRecognition(); // fallback to browser SR
+          }
+        });
+    } else {
+      // ── Browser SpeechRecognition fallback ──
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        transcriptEl.textContent = t.ptt_no_support;
+        btn.classList.remove('ptt-active');
+        labelEl.textContent = t.ptt_hold;
+        pttActive = false;
+        if (textInput) textInput.focus();
+        return;
+      }
+      _pttLaunchRecognition();
+    }
+  }
+
+  function _stopPTT() {
+    if (!pttActive) return;
+    pttActive = false;
+
+    const btn          = document.getElementById('ptt-btn');
+    const labelEl      = document.getElementById('ptt-label');
+    const transcriptEl = document.getElementById('checkin-transcript');
+    const t            = UI[selectedLanguage];
+
+    btn.classList.remove('ptt-active');
+    btn.classList.remove('ptt-audio');
+
+    if (_pttUsingLFM) {
+      // ── Stop LFM2.5 recording ──
+      if (_pttAudioNode)   { try { _pttAudioNode.disconnect();  } catch {} _pttAudioNode   = null; }
+      if (_pttAudioStream) { _pttAudioStream.getTracks().forEach(tk => tk.stop()); _pttAudioStream = null; }
+      if (_pttAudioCtx)    { _pttAudioCtx.close(); _pttAudioCtx = null; }
+
+      const chunks = _pttAudioSamples;
+      _pttAudioSamples = [];
+
+      if (!chunks.length) {
+        labelEl.textContent      = t.ptt_hold;
+        transcriptEl.textContent = t.ptt_retry;
+        return;
+      }
+
+      labelEl.textContent = '⏳ Transcribing…';
+
+      const total  = chunks.reduce((a, b) => a + b.length, 0);
+      const merged = new Float32Array(total);
+      let off = 0;
+      for (const c of chunks) { merged.set(c, off); off += c.length; }
+
+      const wav  = _encodeWAV(merged, 16000);
+      const lang = selectedLanguage === 'en' ? 'en' : 'ja';
+      _asrThenTriage(wav, lang, transcriptEl, labelEl, t);
+
+    } else {
+      // ── Stop browser SpeechRecognition ──
+      labelEl.textContent = t.ptt_processing;
+      const rec = pttRecognition;
+      pttRecognition = null;
+
+      const _finish = () => {
+        const answer = (_pttTranscript || _pttInterim).trim();
+        if (answer) {
+          transcriptEl.textContent = answer;
+          labelEl.textContent = '⏳ Analyzing…';
+          _processQ5Triage(answer, transcriptEl, labelEl, t);
+        } else {
+          labelEl.textContent      = t.ptt_hold;
+          transcriptEl.textContent = t.ptt_retry;
+        }
+      };
+
+      if (rec) { rec.onend = _finish; try { rec.stop(); } catch { _finish(); } }
+      else      { setTimeout(_finish, 100); }
+    }
+  }
+
+  function _submitPTTText() {
+    const input = document.getElementById('ptt-text-input');
+    const val   = (input ? input.value : '').trim();
+    if (!val) return;
+    input.value = '';
+    const transcriptEl = document.getElementById('checkin-transcript');
+    const labelEl      = document.getElementById('ptt-label');
+    const t            = UI[selectedLanguage];
+    transcriptEl.textContent = val;
+    labelEl.textContent      = '⏳ Analyzing…';
+    _processQ5Triage(val, transcriptEl, labelEl, t);
+  }
+
+  async function _asrThenTriage(wavBuf, lang, transcriptEl, labelEl, t) {
+    try {
+      const blob = new Blob([wavBuf], { type: 'audio/wav' });
+      const fd   = new FormData();
+      fd.append('file', blob, 'ptt.wav');
+      fd.append('language', lang);
+
+      const res = await fetch(API + '/asr', { method: 'POST', body: fd });
+      if (!res.ok) throw new Error('ASR ' + res.status);
+      const { text } = await res.json();
+
+      if (!text || !text.trim()) {
+        labelEl.textContent      = t.ptt_hold;
+        transcriptEl.textContent = t.ptt_retry;
+        return;
+      }
+
+      transcriptEl.textContent = text.trim();
+      labelEl.textContent      = '⏳ Analyzing…';
+      await _processQ5Triage(text.trim(), transcriptEl, labelEl, t);
+
+    } catch (err) {
+      labelEl.textContent      = t.ptt_hold;
+      transcriptEl.textContent = t.ptt_error_generic + ' (' + err.message + ')';
+    }
+  }
+
+  async function _processQ5Triage(answer, transcriptEl, labelEl, t) {
+    const lang = selectedLanguage === 'en' ? 'en' : 'ja';
+    try {
+      const res = await fetch(API + '/triage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: answer, language: lang }),
+      });
+      const triage = await res.json();
+
+      // Store triage outcome into checkin record
+      checkinData.raw_transcript = answer;
+      if (triage.severity === 'HIGH' || triage.severity === 'MEDIUM') {
+        checkinData.concern_flagged = answer;
+      }
+
+      // Show and speak AI reply
+      const reply = (triage.spoken_reply || '').trim();
+      if (reply) {
+        document.getElementById('routine-q').textContent = reply;
+        await _ssSpeakAsync(reply, selectedLanguage === 'en' ? 'en-US' : 'ja-JP', 0.85);
+      }
+
+    } catch (_) {
+      checkinData.raw_transcript = answer;
+    }
+
+    // Always proceed to finish/next step
+    _submitAnswer(answer, answer);
+  }
+
+  function _submitAnswer(val, displayText) {
+    const qs = checkinType === 'morning' ? MORNING_QS : NIGHT_QS;
+    const q  = qs[checkinStep];
+    checkinData[q.key] = val;
+    document.getElementById('checkin-transcript').textContent = '✓ ' + displayText;
+
+    checkinStep++;
+    setTimeout(() => {
+      _renderCheckinStep();
+      _setupPTT();
+    }, 900);
+  }
+
+  async function _finishCheckin() {
+    const t = UI[selectedLanguage];
+    document.getElementById('routine-q').textContent = t.routine_complete;
+    document.getElementById('routine-dots').innerHTML = '';
+    document.getElementById('checkin-steps-label').textContent = '';
+    document.getElementById('tap-answers').innerHTML = '';
+    document.getElementById('ptt-container').style.display = 'none';
+
+    const endMsg = checkinType === 'morning' ? t.routine_end_morning : t.routine_end_night;
+
+    setTimeout(() => _ssSpeak(endMsg, selectedLanguage === 'en' ? 'en-US' : 'ja-JP', 0.85), 100);
+
+    checkinData.raw_transcript = JSON.stringify(checkinData);
+    try {
+      const res = await fetch(API + '/checkin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(checkinData),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        console.error('Check-in save failed', res.status, err);
+      }
+    } catch (e) {
+      console.error('Check-in network error', e);
+    }
+
+    document.getElementById('routine-q').textContent = endMsg;
+    setTimeout(() => showScreen('home'), 3500);
+  }
+
+  function exitCheckin() {
+    if (pttRecognition)  { try { pttRecognition.stop(); } catch {} pttRecognition = null; }
+    if (_pttAudioNode)   { try { _pttAudioNode.disconnect(); } catch {} _pttAudioNode = null; }
+    if (_pttAudioStream) { _pttAudioStream.getTracks().forEach(tk => tk.stop()); _pttAudioStream = null; }
+    if (_pttAudioCtx)    { _pttAudioCtx.close(); _pttAudioCtx = null; }
+    pttActive = false;
+    _pttAudioSamples = [];
+    const pttBtn = document.getElementById('ptt-btn');
+    if (pttBtn) { pttBtn.classList.remove('ptt-active'); pttBtn.classList.remove('ptt-audio'); }
+    window.speechSynthesis && window.speechSynthesis.cancel();
+    showScreen('home');
+  }
+
+  // Keep startRoutine() working for backward compat (wake word "ohayou"/"oyasumi")
+  function startRoutine(type) { startCheckin(type); }
+
+  /* ── History ── */
+  async function loadHistory() {
+    const el = document.getElementById('history-list');
+    el.innerHTML = `<p class="empty-msg">${UI[selectedLanguage].history_loading}</p>`;
+    try {
+      const { events } = await (await fetch(API + '/history?limit=7')).json();
+      el.innerHTML = '';
+      if (!events.length) { el.innerHTML = `<p class="empty-msg">${UI[selectedLanguage].history_empty}</p>`; return; }
+      events.forEach(e => {
+        const sev = e.severity || 'LOW';
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+            <span class="badge badge-${sev}" style="margin:0;font-size:13px;padding:3px 10px">${UI[selectedLanguage]['badge_' + sev.toLowerCase()] || sev}</span>
+            <span class="card-time">${(e.timestamp||'').replace('T',' ').slice(0,16)}</span>
+          </div>
+          <div class="card-title" style="font-size:16px">${escapeHtml(e.input_text)}</div>
+          <div class="card-detail">${escapeHtml(e.recommended_action)}</div>`;
+        el.appendChild(div);
+      });
+    } catch { el.innerHTML = '<p class="empty-msg" style="color:#c62828">⚠</p>'; }
+  }
+
+  /* ── Schedule ── */
+  let _medicinesCache = [];
+  let _editMedId      = null;
+
+  async function loadSchedule() {
+    const el = document.getElementById('medicine-list');
+    el.innerHTML = `<p class="empty-msg">${UI[selectedLanguage].history_loading}</p>`;
+    try {
+      const { medicines } = await (await fetch(API + '/schedule')).json();
+      _medicinesCache = medicines;
+      el.innerHTML = '';
+      if (!medicines.length) { el.innerHTML = `<p class="empty-msg">${UI[selectedLanguage].med_empty}</p>`; return; }
+      const t = UI[selectedLanguage];
+      medicines.forEach(m => {
+        let timesStr = m.times;
+        try { timesStr = JSON.parse(m.times).join(', '); } catch {}
+        const div = document.createElement('div');
+        div.className = 'card';
+        const displayName = (selectedLanguage === 'ja' && m.medicine_name_jp) ? m.medicine_name_jp : m.name;
+        div.innerHTML = `
+          <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+            <div style="flex:1;">
+              <div class="card-title">${escapeHtml(displayName)}</div>
+              <div class="card-detail">${escapeHtml(m.dose)} · ${escapeHtml(timesStr)}</div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:6px; flex-shrink:0;">
+              <button onclick="editMedicine(${m.id})"
+                style="padding:6px 14px; background:#e0f2f1; color:#00695c; border:none;
+                       border-radius:8px; font-size:14px; font-weight:600; cursor:pointer;">
+                ✏️ ${t.btn_edit}
+              </button>
+              <button onclick="deleteMedicine(${m.id})"
+                style="padding:6px 14px; background:#ffebee; color:#c62828; border:none;
+                       border-radius:8px; font-size:14px; font-weight:600; cursor:pointer;">
+                🗑 ${t.btn_delete}
+              </button>
+            </div>
+          </div>`;
+        el.appendChild(div);
+      });
+    } catch { el.innerHTML = '<p class="empty-msg" style="color:#c62828">⚠</p>'; }
+  }
+
+  function editMedicine(id) {
+    const m = _medicinesCache.find(x => x.id === id);
+    if (!m) return;
+    _editMedId = id;
+
+    let timesStr = m.times;
+    try { timesStr = JSON.parse(m.times).join(', '); } catch {}
+
+    document.getElementById('med-name').value    = m.name || m.medicine_name || '';
+    document.getElementById('med-name-jp').value = m.medicine_name_jp || '';
+    document.getElementById('med-dose').value    = m.dose || m.instruction || '';
+    document.getElementById('med-times').value   = timesStr;
+
+    const t   = UI[selectedLanguage];
+    const btn = document.getElementById('btn-save-med');
+    btn.textContent = t.btn_update;
+
+    const form = document.getElementById('add-med-form');
+    form.style.display = 'block';
+    form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  async function deleteMedicine(id) {
+    const t = UI[selectedLanguage];
+    if (!confirm(t.med_delete_confirm)) return;
+    try {
+      await fetch(`${API}/schedule/${id}`, { method: 'DELETE' });
+      loadSchedule();
+    } catch {}
+  }
+
+  async function saveMedicine() {
+    const name    = document.getElementById('med-name').value.trim();
+    const name_jp = document.getElementById('med-name-jp').value.trim();
+    const dose    = document.getElementById('med-dose').value.trim();
+    const raw     = document.getElementById('med-times').value.trim();
+    if (!name || !raw) return;
+    const times = raw.split(',').map(t => t.trim());
+    try {
+      if (_editMedId) {
+        await fetch(`${API}/schedule/${_editMedId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, name_jp, dose, times }),
+        });
+        _editMedId = null;
+        document.getElementById('btn-save-med').textContent = UI[selectedLanguage].btn_save;
+      } else {
+        await fetch(API + '/schedule', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, name_jp, dose, times }),
+        });
+      }
+      document.getElementById('add-med-form').style.display = 'none';
+      ['med-name','med-name-jp','med-dose','med-times'].forEach(id => document.getElementById(id).value = '');
+      loadSchedule();
+    } catch { alert(UI[selectedLanguage].save_failed); }
+  }
+
+  function resetMedForm() {
+    _editMedId = null;
+    ['med-name','med-name-jp','med-dose','med-times'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('btn-save-med').textContent = UI[selectedLanguage].btn_save;
+  }
+
+  /* ── Family ── */
+  async function loadFamily() {
+    const el = document.getElementById('family-list');
+    el.innerHTML = `<p class="empty-msg">${UI[selectedLanguage].history_loading}</p>`;
+    try {
+      const { contacts } = await (await fetch(API + '/contacts')).json();
+      el.innerHTML = '';
+      if (!contacts.length) { el.innerHTML = `<p class="empty-msg">${UI[selectedLanguage].alerts_empty}</p>`; return; }
+      contacts.forEach(c => {
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `
+          <div class="card-title">${escapeHtml(c.name)}</div>
+          <div class="card-detail">${escapeHtml(c.relationship)}</div>
+          ${c.phone ? `<div class="card-detail">📞 ${escapeHtml(c.phone)}</div>` : ''}
+          ${c.alert_pending ? `<span class="pending-badge">📨 ${UI[selectedLanguage].alert_queued}</span>
+            <div class="card-detail" style="margin-top:6px">${escapeHtml(c.alert_pending)}</div>` : ''}`;
+        el.appendChild(div);
+      });
+    } catch { el.innerHTML = '<p class="empty-msg" style="color:#c62828">⚠</p>'; }
+  }
+
+  async function saveContact() {
+    const name  = document.getElementById('contact-name').value.trim();
+    const phone = document.getElementById('contact-phone').value.trim();
+    const rel   = document.getElementById('contact-rel').value.trim();
+    if (!name) return;
+    try {
+      await fetch(API + '/contacts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, phone, relationship: rel }),
+      });
+      document.getElementById('add-contact-form').style.display = 'none';
+      ['contact-name','contact-phone','contact-rel'].forEach(id => document.getElementById(id).value = '');
+      loadFamily();
+    } catch { alert(UI[selectedLanguage].save_failed); }
+  }
+
+  /* ── Latency ── */
+  async function updateLatency() {
+    try {
+      const d = await (await fetch(API + '/latency/stats')).json();
+      document.getElementById('latency-display').textContent =
+        `On-device: ${d.avg_ms}ms avg · ${d.total_calls} calls`;
+    } catch {
+      document.getElementById('latency-display').textContent = 'On-device: —';
+    }
+  }
+
+  /* ── Wake word (continuous background listening) ── */
+  // English ASR can transcribe "Anshin-kun" as several phonetic variants
+  const WAKE_WORDS_EN = ['anshin', 'on shin', 'ansheen', 'unshine', 'action kun'];
+  const WAKE_WORDS_JP = ['あんしん', 'anshin'];
+
+  function _isWakeWord(t) {
+    const words = selectedLanguage === 'en' ? WAKE_WORDS_EN : WAKE_WORDS_JP;
+    return words.some(w => t.includes(w));
+  }
+
+  function startWakeWord() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return;
+
+    // Stop any existing instance first
+    if (wakeRecognition) {
+      wakeRecognition._stopped = true;
+      try { wakeRecognition.stop(); } catch {}
+      wakeRecognition = null;
+    }
+
+    const r = new SR();
+    r.continuous = true;
+    r.interimResults = false;
+    r.lang = selectedLanguage === 'en' ? 'en-US' : 'ja-JP';
+    r._stopped = false;
+    wakeRecognition = r;
+
+    r.onresult = e => {
+      const t = e.results[e.results.length - 1][0].transcript.toLowerCase();
+      if (!_isWakeWord(t)) return;
+
+      if (t.includes('tasukete') || t.includes('たすけて') || t.includes('help')) {
+        processText(t);
+      } else if (t.includes('ohayou') || t.includes('おはよう') || t.includes('good morning')) {
+        startRoutine('morning');
+      } else if (t.includes('oyasumi') || t.includes('おやすみ') || t.includes('good night')) {
+        startRoutine('night');
+      } else {
+        startListening();
+      }
+    };
+
+    r.onend = () => { if (!r._stopped) setTimeout(() => { try { r.start(); } catch {} }, 600); };
+    try { r.start(); } catch {}
+  }
+
+  /* ── Audio status badge ── */
+  function updateAudioBadge() {
+    const dot  = document.querySelector('.status-dot');
+    const text = document.querySelector('.status-text');
+    if (isAudioReady()) {
+      const model = selectedLanguage === 'en' ? 'LFM2.5-Audio' : 'LFM2.5-Audio-JP';
+      dot.style.background = '#1565c0';
+      text.textContent = `🎙 On-device AI voice / ${model}`;
+    } else {
+      dot.style.background = '#00897b';
+      text.textContent = UI[selectedLanguage].status_offline;
+    }
+  }
+
+  async function checkAudioStatus() {
+    try {
+      const data = await (await fetch(API + '/audio/status')).json();
+      audioStatus = { en: !!data.en, ja: !!data.ja };
+      updateAudioBadge();
+    } catch {}
+    // Recheck every 30s (model download might complete while app is open)
+    setTimeout(checkAudioStatus, 30000);
+  }
+
+  /* ── Weekly LINE report ── */
+  async function sendWeeklyReport() {
+    const btn    = document.getElementById('btn-weekly-report');
+    const status = document.getElementById('weekly-report-status');
+    const t      = UI[selectedLanguage];
+
+    btn.disabled     = true;
+    btn.textContent  = t.weekly_report_sending;
+    status.textContent = '';
+    status.style.color = '#666';
+
+    try {
+      const res  = await fetch(API + '/report/weekly', { method: 'POST' });
+      const data = await res.json();
+
+      if (data.line_alert_status === 'SUCCESS') {
+        status.textContent = t.weekly_report_sent;
+        status.style.color = '#00897b';
+      } else {
+        const detail = data.error || data.line_alert_response || '';
+        status.textContent = t.weekly_report_error + (detail ? ': ' + detail : '');
+        status.style.color = '#c62828';
+      }
+    } catch {
+      status.textContent = t.weekly_report_error;
+      status.style.color = '#c62828';
+    }
+
+    btn.disabled    = false;
+    btn.textContent = t.weekly_report_btn;
+  }
+
+  let _sosTimer = null;
+
+  function startSOS(e) {
+    e.preventDefault();
+    const btn    = document.getElementById('btn-sos');
+    const status = document.getElementById('sos-status');
+    if (btn.classList.contains('sent')) return;
+
+    btn.classList.add('pressing');
+    status.textContent = '';
+
+    _sosTimer = setTimeout(() => {
+      _sosTimer = null;
+      doSendSOS();
+    }, 2000);
+  }
+
+  function cancelSOS(e) {
+    if (!_sosTimer) return;
+    clearTimeout(_sosTimer);
+    _sosTimer = null;
+    const btn = document.getElementById('btn-sos');
+    if (!btn.classList.contains('sent')) {
+      btn.classList.remove('pressing');
+    }
+  }
+
+  async function doSendSOS() {
+    const btn    = document.getElementById('btn-sos');
+    const status = document.getElementById('sos-status');
+    const t      = UI[selectedLanguage];
+
+    btn.disabled = true;
+    status.textContent  = t.sos_sending;
+    status.style.color  = '#888';
+
+    try {
+      const res  = await fetch(API + '/emergency/sos', { method: 'POST' });
+      const data = await res.json();
+
+      if (data.sent) {
+        btn.classList.remove('pressing');
+        btn.classList.add('sent');
+        status.textContent = t.sos_sent;
+        status.style.color = '#00897b';
+        setTimeout(() => {
+          btn.classList.remove('sent');
+          btn.disabled       = false;
+          status.textContent = '';
+        }, 4000);
+      } else {
+        btn.classList.remove('pressing');
+        btn.disabled       = false;
+        status.textContent = t.sos_error;
+        status.style.color = '#c62828';
+        setTimeout(() => { status.textContent = ''; }, 4000);
+      }
+    } catch {
+      btn.classList.remove('pressing');
+      btn.disabled       = false;
+      status.textContent = t.sos_error;
+      status.style.color = '#c62828';
+      setTimeout(() => { status.textContent = ''; }, 4000);
+    }
+  }
+
+  /* ── Medicine alerts ── */
+  const _medAlertShown = new Set(); // tracks "id-HH:MM-YYYY-MM-DD" already displayed today
+  let _medAlertState   = { timeout: null, interval: null };
+
+  function _nowHHMM() {
+    const n = new Date();
+    return `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
+  }
+
+  async function checkMedicineAlerts() {
+    try {
+      const hhmm  = _nowHHMM();
+      const today = new Date().toDateString();
+      const { medicines } = await (await fetch(API + '/schedule')).json();
+      const due = [];
+      for (const m of medicines) {
+        let times = [];
+        try { times = JSON.parse(m.times); } catch {}
+        if (times.includes(hhmm)) {
+          const key = `${m.id}-${hhmm}-${today}`;
+          if (!_medAlertShown.has(key)) {
+            _medAlertShown.add(key);
+            due.push(m);
+          }
+        }
+      }
+      if (due.length) showMedAlert(due, hhmm);
+    } catch {}
+  }
+
+  function showMedAlert(medicines, hhmm) {
+    const t   = UI[selectedLanguage];
+    const overlay = document.getElementById('med-alert-overlay');
+    const listEl  = document.getElementById('med-alert-list');
+
+    _set('med-alert-title',   t.med_alert_title);
+    _set('med-alert-dismiss', t.med_alert_dismiss);
+
+    listEl.innerHTML = medicines.map(m => {
+      const name = (selectedLanguage === 'ja' && m.medicine_name_jp) ? m.medicine_name_jp : m.name;
+      const dose = m.dose ? ` — ${m.dose}` : '';
+      return `<div style="background:#e0f2f1; border-radius:10px; padding:10px 14px; margin-bottom:8px;">
+        <span style="font-size:16px; font-weight:700; color:#004d40;">${name}</span>
+        <span style="font-size:14px; color:#555;">${dose}</span>
+        <div style="font-size:13px; color:#888; margin-top:2px;">🕐 ${hhmm}</div>
+      </div>`;
+    }).join('');
+
+    overlay.style.display = 'flex';
+
+    // Browser notification (fires even when window is in background)
+    if (Notification.permission === 'granted') {
+      const names = medicines.map(m =>
+        (selectedLanguage === 'ja' && m.medicine_name_jp) ? m.medicine_name_jp : m.name
+      ).join(', ');
+      new Notification(t.med_alert_title, {
+        body: names,
+        icon: '/ui/icon.png',
+        tag: 'med-alert',
+      });
+    }
+  }
+
+  function dismissMedAlert() {
+    document.getElementById('med-alert-overlay').style.display = 'none';
+  }
+
+  // Request browser notification permission once
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+
+  /* ── Init ── */
+  refreshUIText();
+  setInterval(updateGreeting, 30000);
+  updateLatency();
+  setInterval(updateLatency, 30000);
+  checkAudioStatus();
+  loadProfile(); // shows setup screen or home depending on profile
+  checkMedicineAlerts();                              // check once immediately on load
+  _everyMinuteAligned(checkMedicineAlerts, _medAlertState); // then aligned to wall-clock minutes
+</script>
+</body>
+</html>
