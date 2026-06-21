@@ -3,6 +3,10 @@
 > **"Anshin" means peace of mind.**
 > A fully on-device AI safety companion for elderly people living alone — powered entirely by Liquid AI LFM2.5 models.
 
+## DEMO
+
+https://github.com/user-attachments/assets/0c5d0b63-c636-4a05-9f84-e58276268f71
+
 ---
 
 ## The Problem
